@@ -44,7 +44,8 @@ These require a real machine or a real DSH conversation:
 
 ## Repository
 
-- GitHub: https://github.com/yang-yizhe/dsh-remote-cockpit (public)
+- GitHub: https://github.com/yang-yizhe/dsh-remote-cockpit (public, CI green)
+- Commit/tag: `f01597a` / local tag `v0.1.0-rc.1`
 - npm publish is still pending an npm login or `NPM_TOKEN`.
 
 ## Publishing

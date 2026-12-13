@@ -5,6 +5,7 @@ Remote compute cockpit for DeepSeek Harness (DSH): connect SSH servers, watch GP
 [English](./README.md) | [中文](./README.zh.md)
 
 ![Status](https://img.shields.io/badge/status-0.1.0--rc.1-orange)
+[![CI](https://github.com/yang-yizhe/dsh-remote-cockpit/actions/workflows/ci.yml/badge.svg)](https://github.com/yang-yizhe/dsh-remote-cockpit/actions/workflows/ci.yml)
 ![DSH](https://img.shields.io/badge/DSH-0.3.0--rc.1-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
