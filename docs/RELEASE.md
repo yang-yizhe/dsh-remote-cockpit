@@ -27,7 +27,7 @@ These require a real machine or a real DSH conversation:
 - [x] real NVIDIA single-GPU telemetry (RTX 3080 Ti); multi-GPU/no-GPU still untested
 - [ ] 10-minute 2.5 s polling stability
 - [x] real job start/logs/status (6 s); 5-minute + DSH restart still untested
-- [ ] real JupyterLab/TensorBoard through the browser tab
+- [x] real JupyterLab through the right-sidebar browser tab (test1, 8888)
 - [ ] Web iframe rejection fallback to external browser
 - [ ] Co-Pilot confirm actually sends a prompt and the plan advances
 - [ ] 4-step Shell → Prompt → Shell → Prompt end-to-end

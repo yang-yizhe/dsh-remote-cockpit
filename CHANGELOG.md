@@ -7,6 +7,15 @@
 - Cockpit main panel with Monitor, Jobs, Planner, and Tunnel tabs.
 - Step 0 probes: SSH password auth, RPC round trip, browser tab, Session prompt, AES-256-GCM vault.
 
+## 0.1.0-rc.5
+
+- Cockpit tab in the right sidebar, opened from the conversation header or the guide.
+- Remote SFTP file browser with breadcrumbs, filter, new folder, upload, and fast tooltips.
+- JupyterLab token/path discovery (including conda's non-login `jupyter` path) and tokenized tunnel URLs.
+- Save-and-connect closes the form before the SSH handshake.
+- Reverse SSH tunnel (remote loopback → local proxy/VPN).
+- Planner server scoping, workspace selector, inline new-session option.
+
 ## 0.1.0-rc.4
 
 - Open a tunnel to a manually entered port when discovery tools are absent.

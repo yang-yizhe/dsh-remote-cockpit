@@ -17,7 +17,8 @@ GPU：NVIDIA GeForce RTX 3080 Ti 12 GiB，驱动 580.105.08
 | 高延迟轮询保护 | 客户端 metrics 轮询增加 in-flight 保护，避免 2.5 s 间隔叠加 10 s 请求 |
 | 真实 HTTP 端口 | test1 的 conda python 在 127.0.0.1:8000 启动 `http.server`，远端 `curl` 返回 200 |
 | native 审批 | 用户在新会话验证：safe-guard 下 `rm -rf` 弹窗正常，拒绝/允许均生效 |
-| JupyterLab | test1 已运行 JupyterLab 4.4.5 于 8888，`/jupyter/lab?token=...` 远端 curl 返回 200 |
+| JupyterLab | test1 已运行 JupyterLab 4.4.5 于 8888；右侧 browser tab 已实际打开 JupyterLab 界面（2026-12-14 用户确认） |
+| 保存并连接 | 保存后自动关闭表单并后台连接；用户已验证 |
 
 ## 待完成
 
