@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Remote compute cockpit">
+  <rect x="4" y="10" width="56" height="36" rx="6" fill="#1f6feb"/>
+  <rect x="10" y="16" width="44" height="24" rx="3" fill="#0d1b2a"/>
+  <path d="M16 34 L24 26 L31 30 L39 20 L48 25" fill="none" stroke="#58a6ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="39" cy="20" r="3" fill="#7ee787"/>
+  <path d="M22 50 h20 l4 6 H18 z" fill="#30363d"/>
+  <rect x="26" y="46" width="12" height="4" rx="1" fill="#8b949e"/>
+</svg>

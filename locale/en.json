@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Remote compute cockpit",
+    "description": "Connect SSH servers, watch GPU and CPU telemetry, run durable background jobs, and plan prompt-driven follow-up steps.",
+    "detail": "docs/DETAIL.md"
+  }
+}

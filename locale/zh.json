@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "远程算力驾驶舱",
+    "description": "连接 SSH 服务器，查看 GPU 与 CPU 实时指标，托管后台长任务，并用提示词编排后续步骤。",
+    "detail": "docs/DETAIL.md"
+  }
+}

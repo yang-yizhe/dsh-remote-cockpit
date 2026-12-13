@@ -1,0 +1,72 @@
+{
+  "name": "dsh-remote-cockpit",
+  "version": "0.1.0-rc.1",
+  "description": "Remote compute cockpit for DeepSeek Harness: SSH servers, GPU telemetry, background jobs, and prompt pipelines.",
+  "type": "module",
+  "license": "MIT",
+  "packageManager": "pnpm@11.28.5",
+  "engines": {
+    "dsh": ">=0.3.0-rc.1 <0.4.0"
+  },
+  "exports": {
+    ".": "./dist/host/index.js",
+    "./client": "./dist/client/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "locale",
+    "docs",
+    "icon.svg",
+    "cordis.patch.yml",
+    "README.md",
+    "README.zh.md",
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "THIRD_PARTY_NOTICES.md",
+    "PLAN.md",
+    "DESIGN.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar-right"
+      ]
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs",
+    "verify": "node scripts/verify-package.mjs",
+    "e2e:install": "bash scripts/e2e-install.sh",
+    "check": "node node_modules/typescript/bin/tsc --noEmit && node scripts/build.mjs && node --test tests/*.test.mjs && node scripts/verify-package.mjs"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/ssh2": "^1.15.0",
+    "esbuild": "^0.25.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "ssh2": "^1.17.0",
+    "typescript": "^5.9.0",
+    "zod": "^4.6.7"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh-plugin",
+    "ssh",
+    "gpu-monitoring",
+    "ai-agent",
+    "jupyter"
+  ]
+}

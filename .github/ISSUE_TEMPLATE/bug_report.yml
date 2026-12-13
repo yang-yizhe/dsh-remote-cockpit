@@ -1,0 +1,26 @@
+name: Bug report
+description: Something in the cockpit is wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Do not paste passwords, private keys, or real server addresses. Redact logs.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Expected vs actual behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the DSH version and plugin version.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Redacted logs
+      description: Remove secrets and host addresses before posting.

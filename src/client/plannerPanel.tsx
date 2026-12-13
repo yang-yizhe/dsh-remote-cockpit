@@ -1,0 +1,314 @@
+import { useEffect, useState, type CSSProperties } from 'react'
+import type { Plan, PlanStep, ServerSummary } from '../shared/models.ts'
+
+type Call = (method: string, payload?: unknown) => Promise<any>
+type Translate = (key: string) => string
+
+const box: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 12 }
+const row: CSSProperties = { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }
+const card: CSSProperties = {
+  border: '1px solid rgba(127,127,127,.28)',
+  borderRadius: 8,
+  padding: 12,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 8,
+}
+const stepCard: CSSProperties = {
+  border: '1px solid rgba(127,127,127,.22)',
+  borderRadius: 6,
+  padding: 10,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 4,
+}
+const button: CSSProperties = {
+  border: '1px solid rgba(127,127,127,.45)',
+  borderRadius: 6,
+  background: 'transparent',
+  color: 'inherit',
+  padding: '5px 9px',
+  cursor: 'pointer',
+  fontSize: 12,
+}
+const input: CSSProperties = {
+  padding: '5px 8px',
+  borderRadius: 6,
+  border: '1px solid rgba(127,127,127,.35)',
+  background: 'transparent',
+  color: 'inherit',
+  fontSize: 12,
+}
+const stepColor = (status: PlanStep['status']): string =>
+  status === 'done'
+    ? '#2da44e'
+    : status === 'failed'
+      ? '#cf222e'
+      : status === 'ready' || status === 'awaiting-confirm'
+        ? '#bf8700'
+        : status === 'sent' || status === 'running'
+          ? '#1f6feb'
+          : 'inherit'
+
+export function PlannerPanel({
+  call,
+  t,
+  servers,
+  active,
+  sessionOptions,
+}: {
+  call: Call
+  t: Translate
+  servers: ServerSummary[]
+  active: boolean
+  sessionOptions: Array<{ id: string; title: string }>
+}) {
+  const [plans, setPlans] = useState<Plan[]>([])
+  const [selected, setSelected] = useState<string | undefined>(undefined)
+  const [notice, setNotice] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [newName, setNewName] = useState('')
+  const [newServer, setNewServer] = useState('')
+  const [sessionId, setSessionId] = useState('')
+  const [stepTitle, setStepTitle] = useState('')
+  const [stepKind, setStepKind] = useState<'shell' | 'prompt'>('prompt')
+  const [stepBody, setStepBody] = useState('')
+  const [triggerKind, setTriggerKind] = useState<'after-success' | 'after-failure' | 'manual' | 'at' | 'gpu-idle'>('after-success')
+  const [triggerAt, setTriggerAt] = useState('')
+  const [gpuIndex, setGpuIndex] = useState(0)
+  const [minFreeMiB, setMinFreeMiB] = useState(20000)
+  const [holdSec, setHoldSec] = useState(30)
+  const [maxSteps, setMaxSteps] = useState(2)
+
+  const refresh = async () => {
+    try {
+      const result = await call('plans.list', {})
+      const next: Plan[] = result?.plans ?? []
+      setPlans(next)
+      setSelected((current) =>
+        current !== undefined && next.some((plan) => plan.id === current) ? current : next[0]?.id,
+      )
+    } catch (error: unknown) {
+      setNotice(error instanceof Error ? error.message : String(error))
+    }
+  }
+
+  useEffect(() => {
+    if (!active) return
+    void refresh()
+  }, [active, call])
+
+  useEffect(() => {
+    if (sessionId.length === 0 && sessionOptions.length > 0) setSessionId(sessionOptions[0]!.id)
+  }, [sessionId, sessionOptions])
+
+  const plan = plans.find((candidate) => candidate.id === selected)
+
+  const createPlan = async () => {
+    if (sessionId.length === 0) {
+      setNotice(t('openSessionFirst'))
+      return
+    }
+    if (newName.trim().length === 0 || newServer.length === 0) return
+    setBusy(true)
+    try {
+      const result = await call('plans.create', { name: newName, serverId: newServer, sessionId })
+      setNewName('')
+      setSelected(result.plan.id)
+      await refresh()
+    } catch (error: unknown) {
+      setNotice(error instanceof Error ? error.message : String(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const addStep = async () => {
+    if (plan === undefined || stepTitle.trim().length === 0) return
+    setBusy(true)
+    try {
+      await call('plans.addStep', {
+        planId: plan.id,
+        title: stepTitle,
+        kind: stepKind,
+        ...(stepKind === 'shell' ? { command: stepBody } : { prompt: stepBody }),
+        trigger:
+          triggerKind === 'at'
+            ? { kind: 'at', at: triggerAt.length === 0 ? new Date().toISOString() : new Date(triggerAt).toISOString() }
+            : triggerKind === 'gpu-idle'
+              ? { kind: 'gpu-idle', gpuIndex, minFreeMiB, holdSec }
+              : { kind: triggerKind },
+      })
+      setStepTitle('')
+      setStepBody('')
+      setNotice(t('stepAdded'))
+      await refresh()
+    } catch (error: unknown) {
+      setNotice(error instanceof Error ? error.message : String(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const act = async (method: string, payload: Record<string, unknown>) => {
+    setBusy(true)
+    setNotice('')
+    try {
+      await call(method, payload)
+      await refresh()
+    } catch (error: unknown) {
+      setNotice(error instanceof Error ? error.message : String(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section style={box}>
+      <div style={row}>
+        <span style={{ fontSize: 15, fontWeight: 600 }}>{t('plannerTitle')}</span>
+        <button style={button} disabled={busy} onClick={() => void refresh()}>{t('refresh')}</button>
+        <button style={button} disabled={busy} onClick={() => void act('plans.killAll', {})}>{t('killAll')}</button>
+        {notice.length > 0 && <span style={{ fontSize: 11, opacity: 0.75 }}>{notice}</span>}
+      </div>
+
+      <div style={row}>
+        <input style={{ ...input, minWidth: 180 }} placeholder={t('planName')} value={newName} onChange={(event) => setNewName(event.target.value)} />
+        <select style={input} value={newServer} onChange={(event) => setNewServer(event.target.value)}>
+          <option value="">{t('chooseServer')}</option>
+          {servers.map((server) => <option key={server.id} value={server.id}>{server.alias}</option>)}
+        </select>
+        <select style={input} value={sessionId} onChange={(event) => setSessionId(event.target.value)}>
+          <option value="">{t('chooseSession')}</option>
+          {sessionOptions.map((session) => <option key={session.id} value={session.id}>{session.title}</option>)}
+        </select>
+        <button style={button} disabled={busy || newName.trim().length === 0 || newServer.length === 0} onClick={() => void createPlan()}>
+          {t('createPlan')}
+        </button>
+      </div>
+
+      {plan === undefined && plans.length === 0 && (
+        <div style={{ border: '1px dashed rgba(127,127,127,.35)', borderRadius: 8, padding: 22, fontSize: 13, opacity: 0.75 }}>
+          {t('plannerEmpty')}
+        </div>
+      )}
+
+      {plans.length > 0 && (
+        <div style={row}>
+          {plans.map((candidate) => (
+            <button
+              key={candidate.id}
+              style={{ ...button, fontWeight: candidate.id === selected ? 600 : 400, borderColor: candidate.id === selected ? 'currentColor' : undefined }}
+              onClick={() => setSelected(candidate.id)}
+            >
+              {candidate.name} · {candidate.status}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {plan !== undefined && (
+        <div style={card}>
+          <div style={{ ...row, justifyContent: 'space-between' }}>
+            <div>
+              <div style={{ fontWeight: 600 }}>{plan.name}</div>
+              <div style={{ fontSize: 11, opacity: 0.55 }}>{plan.id} · {plan.serverId} · {plan.status}</div>
+              <div style={{ fontSize: 11, opacity: 0.65 }}>
+                {plan.autopilot?.armed === true ? t('autoArmed') : t('autoOff')}
+                {plan.autopilot === undefined ? '' : ` · ${plan.autopilot.stepsRun}/${plan.autopilot.maxSteps}`}
+                {plan.autopilot?.pauseReason === undefined ? '' : ` · ${plan.autopilot.pauseReason}`}
+              </div>
+            </div>
+            <div style={row}>
+              <input style={{ ...input, width: 70 }} type="number" min={1} max={20} value={maxSteps} onChange={(event) => setMaxSteps(Number(event.target.value))} title={t('maxSteps')} />
+              <button
+                style={button}
+                disabled={busy}
+                onClick={() => {
+                  if (window.confirm(t('armConfirm'))) void act('plans.arm', { planId: plan.id, maxSteps })
+                }}
+              >
+                {t('armAuto')}
+              </button>
+              <button style={button} disabled={busy} onClick={() => void act('plans.disarm', { planId: plan.id })}>{t('disarmAuto')}</button>
+              <button style={button} disabled={busy} onClick={() => void act('plans.suggest', { planId: plan.id })}>{t('suggestSteps')}</button>
+              <button style={button} disabled={busy} onClick={() => void act('plans.delete', { planId: plan.id })}>{t('delete')}</button>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {plan.steps.map((step) => (
+              <div style={stepCard} key={step.id}>
+                <div style={row}>
+                  <span style={{ color: stepColor(step.status), fontWeight: 600 }}>{step.status}</span>
+                  <span style={{ fontSize: 13 }}>{`${step.index + 1}. ${step.title}`}</span>
+                  <span style={{ fontSize: 11, opacity: 0.5 }}>{step.kind}</span>
+                  <span style={{ fontSize: 11, opacity: 0.55 }}>{step.trigger?.kind ?? 'after-success'}</span>
+                </div>
+                {step.kind === 'prompt' && step.prompt !== undefined && step.prompt.length > 0 && (
+                  <div style={{ fontSize: 12, opacity: 0.75, whiteSpace: 'pre-wrap' }}>{step.prompt}</div>
+                )}
+                {step.kind === 'shell' && step.command !== undefined && (
+                  <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: 11, opacity: 0.7 }}>{step.command}</div>
+                )}
+                <div style={row}>
+                  {step.status === 'ready' && step.kind === 'prompt' && (
+                    <button style={button} disabled={busy} onClick={() => void act('plans.confirm', { planId: plan.id, stepId: step.id })}>{t('confirmSend')}</button>
+                  )}
+                  {step.status === 'ready' && step.kind === 'shell' && (
+                    <button style={button} disabled={busy} onClick={() => void act('plans.run', { planId: plan.id, stepId: step.id })}>{t('runStep')}</button>
+                  )}
+                  {(step.status === 'sent' || step.status === 'running') && (
+                    <>
+                      <button style={button} disabled={busy} onClick={() => void act('plans.report', { planId: plan.id, stepId: step.id, success: true })}>{t('markDone')}</button>
+                      <button style={button} disabled={busy} onClick={() => void act('plans.report', { planId: plan.id, stepId: step.id, success: false })}>{t('markFailed')}</button>
+                    </>
+                  )}
+                  {step.jobId !== undefined && <span style={{ fontSize: 11, opacity: 0.55 }}>job {step.jobId}</span>}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, borderTop: '1px solid rgba(127,127,127,.2)', paddingTop: 8 }}>
+            <div style={row}>
+              <input style={{ ...input, flex: 1 }} placeholder={t('stepTitle')} value={stepTitle} onChange={(event) => setStepTitle(event.target.value)} />
+              <select style={input} value={stepKind} onChange={(event) => setStepKind(event.target.value as 'shell' | 'prompt')}>
+                <option value="prompt">{t('promptStep')}</option>
+                <option value="shell">{t('shellStep')}</option>
+              </select>
+            </div>
+            <div style={row}>
+              <select style={input} value={triggerKind} onChange={(event) => setTriggerKind(event.target.value as typeof triggerKind)}>
+                <option value="after-success">{t('triggerAfterSuccess')}</option>
+                <option value="after-failure">{t('triggerAfterFailure')}</option>
+                <option value="manual">{t('triggerManual')}</option>
+                <option value="at">{t('triggerAt')}</option>
+                <option value="gpu-idle">{t('triggerGpuIdle')}</option>
+              </select>
+              {triggerKind === 'at' && (
+                <input style={input} type="datetime-local" value={triggerAt} onChange={(event) => setTriggerAt(event.target.value)} />
+              )}
+              {triggerKind === 'gpu-idle' && (
+                <>
+                  <input style={{ ...input, width: 80 }} type="number" title={t('gpuIndex')} value={gpuIndex} onChange={(event) => setGpuIndex(Number(event.target.value))} />
+                  <input style={{ ...input, width: 110 }} type="number" title={t('minFreeMiB')} value={minFreeMiB} onChange={(event) => setMinFreeMiB(Number(event.target.value))} />
+                  <input style={{ ...input, width: 90 }} type="number" title={t('holdSec')} value={holdSec} onChange={(event) => setHoldSec(Number(event.target.value))} />
+                </>
+              )}
+            </div>
+            <textarea
+              style={{ ...input, minHeight: 64, resize: 'vertical', fontFamily: stepKind === 'shell' ? 'ui-monospace, monospace' : 'inherit' }}
+              placeholder={stepKind === 'shell' ? t('commandPlaceholder') : t('promptPlaceholder')}
+              value={stepBody}
+              onChange={(event) => setStepBody(event.target.value)}
+            />
+            <div style={row}>
+              <button style={button} disabled={busy || stepTitle.trim().length === 0} onClick={() => void addStep()}>{t('addStep')}</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}

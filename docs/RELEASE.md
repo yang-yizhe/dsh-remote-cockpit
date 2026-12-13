@@ -1,0 +1,55 @@
+# Release checklist
+
+> Current target: `0.1.0-rc.1`. A stable release requires every gate below.
+
+## Automated gates (passing)
+
+- [x] `pnpm typecheck`
+- [x] `pnpm build`
+- [x] `pnpm test` (31 tests)
+- [x] `node scripts/verify-package.mjs` (29 checks)
+- [x] `bash scripts/e2e-install.sh` clean-profile install/remove
+- [x] `npm pack --dry-run` contains only intended files
+- [x] no `ssh2` runtime dependency; no native build for consumers
+
+## Manual gates (not yet verified)
+
+These require a real machine or a real DSH conversation:
+
+- [ ] real AutoDL/cloud server: password login and first host-key trust
+- [ ] private key + passphrase and SSH Agent login
+- [ ] jump host against a real bastion
+- [ ] 5 servers online, switching without blocking
+- [ ] network interruption recovers `lost → online`
+- [ ] native approval composer for `rm -rf` on safe-guard
+- [ ] credentials mode writes/reads `~/.dsh/.credentials.yaml`
+- [ ] vault auto-lock (currently only manual lock)
+- [ ] real NVIDIA single/multi-GPU and no-GPU telemetry
+- [ ] 10-minute 2.5 s polling stability
+- [ ] real tmux 5-minute job surviving DSH restart
+- [ ] real JupyterLab/TensorBoard through the browser tab
+- [ ] Web iframe rejection fallback to external browser
+- [ ] Co-Pilot confirm actually sends a prompt and the plan advances
+- [ ] 4-step Shell → Prompt → Shell → Prompt end-to-end
+- [ ] Auto-Pilot arm, live auto-send, pause on anomaly, kill switch
+- [ ] DSH restart restores plans/jobs without auto-executing anything
+
+## Before tagging
+
+1. Run `pnpm check`.
+2. Run `bash scripts/e2e-install.sh`.
+3. Update `CHANGELOG.md` and `package.json` version.
+4. Confirm the npm name is available and `engines.dsh` matches the tested DSH.
+5. Create the Git tag; the release workflow publishes with provenance.
+
+## Publishing
+
+```sh
+pnpm check
+npm pack --dry-run
+npm publish --access public --provenance --tag next
+git tag v0.1.0-rc.1
+git push origin main --tags
+```
+
+For a prerelease, publish with `--tag next` so `latest` stays stable. The GitHub Actions release workflow expects `NPM_TOKEN` with publish access.
