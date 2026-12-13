@@ -167,14 +167,8 @@ export function TunnelPanel({
     setNotice('')
     try {
       const tunnel = await call('tunnels.open', { serverId, remotePort: port })
-      let url = tunnel.url
-      try {
-        const discovered = await call('tunnels.discover', { serverId })
-        const match = (discovered?.services ?? []).find((item: Service) => item.port === port)
-        if (match !== undefined) url = serviceUrl(tunnel, match)
-      } catch {
-        // Discovery is best-effort; manual ports still open at the tunnel root.
-      }
+      // The Host already resolves Jupyter tokens/paths in tunnels.open.
+      const url = tunnel.url
       setTunnelUrls((current) => ({ ...current, [tunnel.id]: url }))
       setPreviewUrl(url)
       await refresh()
@@ -192,7 +186,8 @@ export function TunnelPanel({
     try {
       const tunnel = await call('tunnels.open', { serverId, remotePort: service.port })
       await refresh()
-      const url = serviceUrl(tunnel, service)
+      // Host already tokenized Jupyter URLs; only compose for plain tunnels.
+      const url = /[?&]token=/.test(tunnel.url) ? tunnel.url : serviceUrl(tunnel, service)
       setTunnelUrls((current) => ({ ...current, [tunnel.id]: url }))
       setPreviewUrl(url)
       await openInBrowser(url)
