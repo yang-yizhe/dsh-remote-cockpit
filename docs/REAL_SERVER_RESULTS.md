@@ -1,0 +1,32 @@
+# 真实服务器验收结果
+
+日期：2026-12-13  
+服务器：`test1`，AutoDL 容器（`autodl-container-ms3u24r8gl`），SSH 公网端口转发，safe-guard  
+延迟：约 10 s（高延迟链路）  
+GPU：NVIDIA GeForce RTX 3080 Ti 12 GiB，驱动 580.105.08
+
+## 已通过
+
+| 项目 | 证据 |
+| --- | --- |
+| 首次连接 + host key trust | Cockpit 显示 online；`known_hosts` 记录 `connect.bjb2.seetacloud.com:21472` |
+| `remote_metrics` | 返回 Linux、CPU 15%、内存/磁盘/网络、RTX 3080 Ti 0% / 27°C / 17.5W |
+| 内存字段修复 | `used 68.5 GB + available 332.8 GB ≈ total 404.3 GB`（修复前 available 取错列） |
+| `remote_exec` | `uname -a` + `nvidia-smi` 成功，exitCode 0；GPU 12 GiB 与遥测一致 |
+| 后台任务 | `remote_job_start` → running → logs 4 条 tick → status completed，exitCode 0，约 6.1 s |
+| 高延迟轮询保护 | 客户端 metrics 轮询增加 in-flight 保护，避免 2.5 s 间隔叠加 10 s 请求 |
+
+## 待完成
+
+- native 审批 composer（需主会话交互）
+- 5 台真实服务器并发/切换
+- 断线重连 live
+- 真实 Jupyter/TensorBoard 隧道与 Web frame
+- tmux 5 分钟任务 + DSH 重启恢复
+- Planner/Co-Pilot 真实发送
+- Auto-Pilot live 解锁/pause/kill
+- 10 分钟遥测稳定性
+
+## 结论
+
+真实 SSH 连接、单 GPU 遥测、远程执行、后台任务与日志链路已首次跑通；仍不是 stable 验收。

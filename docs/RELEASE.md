@@ -16,7 +16,7 @@
 
 These require a real machine or a real DSH conversation:
 
-- [ ] real AutoDL/cloud server: password login and first host-key trust
+- [x] real AutoDL/cloud server: password login and first host-key trust (test1, 2026-12-13)
 - [ ] private key + passphrase and SSH Agent login
 - [ ] jump host against a real bastion
 - [ ] 5 servers online, switching without blocking
@@ -24,9 +24,9 @@ These require a real machine or a real DSH conversation:
 - [ ] native approval composer for `rm -rf` on safe-guard
 - [ ] credentials mode writes/reads `~/.dsh/.credentials.yaml`
 - [ ] vault auto-lock (currently only manual lock)
-- [ ] real NVIDIA single/multi-GPU and no-GPU telemetry
+- [x] real NVIDIA single-GPU telemetry (RTX 3080 Ti); multi-GPU/no-GPU still untested
 - [ ] 10-minute 2.5 s polling stability
-- [ ] real tmux 5-minute job surviving DSH restart
+- [x] real job start/logs/status (6 s); 5-minute + DSH restart still untested
 - [ ] real JupyterLab/TensorBoard through the browser tab
 - [ ] Web iframe rejection fallback to external browser
 - [ ] Co-Pilot confirm actually sends a prompt and the plan advances
