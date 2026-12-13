@@ -1,6 +1,6 @@
 # Release checklist
 
-> Current target: `0.1.0-rc.2`. A stable release requires every gate below.
+> Current target: `0.1.0-rc.6`. A stable release requires every gate below.
 
 ## Automated gates (passing)
 
@@ -28,6 +28,8 @@ These require a real machine or a real DSH conversation:
 - [ ] 10-minute 2.5 s polling stability
 - [x] real job start/logs/status (6 s); 5-minute + DSH restart still untested
 - [x] real JupyterLab through the right-sidebar browser tab (test1, 8888)
+- [x] remote SFTP file browsing, text preview, and editing against test1
+- [x] process-scoped memory secrets survive plugin reload (quit clears)
 - [ ] Web iframe rejection fallback to external browser
 - [ ] Co-Pilot confirm actually sends a prompt and the plan advances
 - [ ] 4-step Shell → Prompt → Shell → Prompt end-to-end

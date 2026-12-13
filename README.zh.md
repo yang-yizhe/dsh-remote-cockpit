@@ -4,7 +4,7 @@ DeepSeek Harness（DSH）的远程算力驾驶舱：连接 SSH 服务器、查�
 
 [English](./README.md) | [中文](./README.zh.md)
 
-> 状态：`0.1.0-rc.5` 是 **GitHub Pre-release**（https://github.com/yang-yizhe/dsh-remote-cockpit/releases/tag/v0.1.0-rc.5），不是已验证的生产版本；npm `0.1.0-rc.4` 已发布，`0.1.0-rc.5` 正在处理。真实服务器、GPU、native 审批、真实 Jupyter、长任务重启恢复仍列为发布门禁，详见 [docs/RELEASE.md](./docs/RELEASE.md)。
+> 状态：`0.1.0-rc.6` 是 **GitHub Pre-release**，同时已发布到 npm：https://github.com/yang-yizhe/dsh-remote-cockpit/releases/tag/v0.1.0-rc.6 。真实服务器/GPU/Jupyter/native 审批已通过；多机、5 分钟任务重启、Co-Pilot/Auto-Pilot live 仍是发布门禁，详见 [docs/RELEASE.md](./docs/RELEASE.md)。
 
 ## 为什么做
 
@@ -27,28 +27,38 @@ DeepSeek Harness（DSH）的远程算力驾驶舱：连接 SSH 服务器、查�
 
 ## 安装
 
-要求：DeepSeek Harness `>=0.3.0-rc.1 <0.4.0`。
+要求：DeepSeek Harness `>=0.3.0-rc.1 <0.4.0`。不需要单独安装 Node.js。
 
-从 npm（RC 发布后）：
+### 从 npm 安装（推荐）
 
 ```sh
 dsh plugin --profile desktop add dsh-remote-cockpit
 ```
 
-从 Pre-release tarball 安装：
+更新已有安装：
 
 ```sh
-curl -L -o dsh-remote-cockpit.tgz https://github.com/yang-yizhe/dsh-remote-cockpit/releases/download/v0.1.0-rc.2/dsh-remote-cockpit-0.1.0-rc.2.tgz
+dsh plugin --profile desktop add dsh-remote-cockpit@latest
+```
+
+### 从 GitHub Release tarball 安装
+
+npm 不可用、或想固定版本时用这个：
+
+```sh
+curl -L -o dsh-remote-cockpit.tgz \
+  https://github.com/yang-yizhe/dsh-remote-cockpit/releases/download/v0.1.0-rc.6/dsh-remote-cockpit-0.1.0-rc.6.tgz
+
 dsh plugin --profile desktop add file:$PWD/dsh-remote-cockpit.tgz
 ```
 
-从 GitHub 安装：
+### 从 GitHub 安装
 
 ```sh
 dsh plugin --profile desktop add git+https://github.com/yang-yizhe/dsh-remote-cockpit.git
 ```
 
-本地 checkout：
+### 从本地 checkout 安装
 
 ```sh
 pnpm install
@@ -56,7 +66,7 @@ pnpm build
 dsh plugin --profile desktop add file:/absolute/path/to/dsh-remote-cockpit
 ```
 
-也可以在 Desktop 的 **Plugins → Add plugin** 选择包目录。
+安装后刷新 DSH 页面：左侧出现 **驾驶舱** 入口；每个对话标题栏出现 **驾驶舱** 按钮，点击在右侧打开。
 
 卸载：
 

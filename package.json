@@ -1,6 +1,6 @@
 {
   "name": "dsh-remote-cockpit",
-  "version": "0.1.0-rc.5",
+  "version": "0.1.0-rc.6",
   "description": "Remote compute cockpit for DeepSeek Harness: SSH servers, GPU telemetry, background jobs, and prompt pipelines.",
   "type": "module",
   "license": "MIT",

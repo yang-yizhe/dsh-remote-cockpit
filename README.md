@@ -4,7 +4,7 @@ Remote compute cockpit for DeepSeek Harness (DSH): connect SSH servers, watch GP
 
 [English](./README.md) | [中文](./README.zh.md)
 
-![Status](https://img.shields.io/badge/status-0.1.0--rc.1-orange)
+![Status](https://img.shields.io/badge/status-0.1.0--rc.6-orange)
 [![CI](https://github.com/yang-yizhe/dsh-remote-cockpit/actions/workflows/ci.yml/badge.svg)](https://github.com/yang-yizhe/dsh-remote-cockpit/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/yang-yizhe/dsh-remote-cockpit?include_prereleases)](https://github.com/yang-yizhe/dsh-remote-cockpit/releases)
 ![DSH](https://img.shields.io/badge/DSH-0.3.0--rc.1-blue)
@@ -22,47 +22,64 @@ Remote workflows are split across an SSH terminal, a GPU monitor, a job runner, 
 
 ## Status
 
-`0.1.0-rc.5` is a **GitHub pre-release** (https://github.com/yang-yizhe/dsh-remote-cockpit/releases/tag/v0.1.0-rc.5), not a verified production release. npm: `0.1.0-rc.4` is live; `0.1.0-rc.5` is being processed. Implemented and unit-tested:
+`0.1.0-rc.6` is a **GitHub pre-release** and an npm release:
+
+- GitHub: https://github.com/yang-yizhe/dsh-remote-cockpit/releases/tag/v0.1.0-rc.6
+- npm: `dsh-remote-cockpit@0.1.0-rc.6`
+- Not yet a stable/production release; real multi-host and long-job restart gates are still open.
+
+Implemented and unit-tested:
 
 - SSH server registry, pasted-command parser, password/key/jump-host pool, TOFU host keys.
-- Memory / encrypted-vault / DSH-credentials secret modes; redaction; read-only / safe-guard / YOLO modes; audit log.
-- GPU/CPU/memory/disk/network telemetry with a 120-point history and browser panel.
+- Process-scoped memory secrets (survive plugin reloads, cleared on DSH quit), encrypted vault, and DSH credentials.
+- Redaction, read-only / safe-guard / YOLO modes, audit log.
+- GPU/CPU full-width telemetry charts with 120-point history; container uptime from PID 1.
 - tmux-or-nohup durable jobs persisted in `cockpit_jobs`, with logs, stop, and restart.
-- Prompt planner with Co-Pilot confirmation and a controlled Auto-Pilot (armed per plan, step budget, kill switch, reset on Host start).
-- SSH port forwarding and Jupyter/TensorBoard discovery.
-- MCP-free, plain HTTP/TCP only; no remote agent required for telemetry.
+- Right-sidebar Cockpit per conversation; remote SFTP file browser with text preview **and editing**.
+- Prompt planner, Co-Pilot confirmation, controlled Auto-Pilot.
+- SSH local and reverse tunnels; JupyterLab/TensorBoard discovery and right-sidebar browser tabs.
 
 Still gated before a stable release (see [RELEASE.md](./docs/RELEASE.md)):
 
-- Real AutoDL/cloud server, real NVIDIA GPU, 5-machine concurrency, reconnect.
-- Native approval composer in a real session (subagent sessions disable approvals).
-- Real JupyterLab/TensorBoard embedding and Web-frame behavior.
-- 5-minute job surviving DSH restart on a real remote host.
+- 5 real servers, switching, and reconnect.
+- 5-minute job surviving a full DSH restart.
+- Co-Pilot / Auto-Pilot live end-to-end.
+- TensorBoard and multi-GPU hosts.
 
 ## Install
 
-Requirements: DeepSeek Harness `>=0.3.0-rc.1 <0.4.0`.
+Requirements: DeepSeek Harness `>=0.3.0-rc.1 <0.4.0`. You do not need a separate Node.js install.
 
-From npm (after the RC is published):
+### From npm (recommended)
 
 ```sh
 dsh plugin --profile desktop add dsh-remote-cockpit
 ```
 
-From the pre-release tarball:
+Update an existing install:
 
 ```sh
-curl -L -o dsh-remote-cockpit.tgz https://github.com/yang-yizhe/dsh-remote-cockpit/releases/download/v0.1.0-rc.2/dsh-remote-cockpit-0.1.0-rc.2.tgz
+dsh plugin --profile desktop add dsh-remote-cockpit@latest
+```
+
+### From the GitHub release tarball
+
+Use this if npm is unavailable or you want a pinned build:
+
+```sh
+curl -L -o dsh-remote-cockpit.tgz \
+  https://github.com/yang-yizhe/dsh-remote-cockpit/releases/download/v0.1.0-rc.6/dsh-remote-cockpit-0.1.0-rc.6.tgz
+
 dsh plugin --profile desktop add file:$PWD/dsh-remote-cockpit.tgz
 ```
 
-From GitHub:
+### From GitHub
 
 ```sh
 dsh plugin --profile desktop add git+https://github.com/yang-yizhe/dsh-remote-cockpit.git
 ```
 
-From a local checkout:
+### From a local checkout
 
 ```sh
 pnpm install
@@ -70,7 +87,7 @@ pnpm build
 dsh plugin --profile desktop add file:/absolute/path/to/dsh-remote-cockpit
 ```
 
-In DSH Desktop you can also use **Plugins → Add plugin** with the package directory.
+After installing, refresh the DSH window. The **Cockpit** entry appears in the left panel, and each conversation header has a **Cockpit** button for the right sidebar.
 
 Uninstall:
 

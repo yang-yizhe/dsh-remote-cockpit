@@ -7,6 +7,15 @@
 - Cockpit main panel with Monitor, Jobs, Planner, and Tunnel tabs.
 - Step 0 probes: SSH password auth, RPC round trip, browser tab, Session prompt, AES-256-GCM vault.
 
+## 0.1.0-rc.6
+
+- Process-scoped memory secrets: plugin reloads keep passwords; quitting DSH clears them.
+- Remote text file editing in the right sidebar, with save/cancel and 1 MiB guard.
+- Icon-only server actions with instant tooltips.
+- CPU/GPU hero cards with full-width usage charts (0–100% Y axis) and container uptime from PID 1.
+- JupyterLab discovery now resolves conda's `jupyter` and preserves the full token/path.
+- README install instructions for npm, GitHub, and release tarball.
+
 ## 0.1.0-rc.5
 
 - Cockpit tab in the right sidebar, opened from the conversation header or the guide.
