@@ -18,6 +18,7 @@ interface PoolEntry {
   server: ServerRecord
   state: ConnectionState
   client?: Client
+  sftp?: SFTPWrapper
   jump?: Client
   secret?: SecretBundle
   latencyMs?: number
@@ -192,13 +193,22 @@ export class SshPool {
     if (entry?.client === undefined || entry.state !== 'online') {
       throw new RpcError('cockpit/not-connected', 'Connect the server before browsing files')
     }
-    const sftp = await new Promise<SFTPWrapper>((resolve, reject) => {
-      entry.client!.sftp((error, value) => (error ? reject(error) : resolve(value)))
-    })
+    let sftp = entry.sftp
+    if (sftp === undefined) {
+      sftp = await new Promise<SFTPWrapper>((resolve, reject) => {
+        entry.client!.sftp((error, value) => (error ? reject(error) : resolve(value)))
+      })
+      entry.sftp = sftp
+      sftp.on('close', () => {
+        if (entry.sftp === sftp) entry.sftp = undefined
+      })
+    }
     try {
       return await operation(sftp)
-    } finally {
+    } catch (error) {
       sftp.end()
+      entry.sftp = undefined
+      throw error
     }
   }
 
@@ -252,6 +262,27 @@ export class SshPool {
     })
   }
 
+  async makeDirectory(serverId: string, path: string, name: string): Promise<string> {
+    if (name.length === 0 || name.includes('/') || name === '.' || name === '..') {
+      throw new RpcError('cockpit/file-invalid', 'Folder name must be one path segment')
+    }
+    const full = path === '/' ? `/${name}` : `${path}/${name}`
+    await this.withSftp(serverId, async (sftp) => {
+      await new Promise<void>((resolve, reject) => {
+        sftp.mkdir(full, (error) => (error ? reject(error) : resolve()))
+      })
+    })
+    return full
+  }
+
+  async writeFile(serverId: string, path: string, content: Buffer): Promise<void> {
+    await this.withSftp(serverId, async (sftp) => {
+      await new Promise<void>((resolve, reject) => {
+        sftp.writeFile(path, content, (error) => (error ? reject(error) : resolve()))
+      })
+    })
+  }
+
   async createForward(serverId: string, remoteHost: string, remotePort: number): Promise<ClientChannel> {
     const entry = this.entries.get(serverId)
     if (entry?.client === undefined || entry.state !== 'online') {
@@ -278,6 +309,8 @@ export class SshPool {
   private destroy(entry: PoolEntry): void {
     if (entry.timer !== undefined) clearTimeout(entry.timer)
     entry.timer = undefined
+    entry.sftp?.end()
+    entry.sftp = undefined
     entry.client?.end()
     entry.jump?.end()
     entry.client = undefined

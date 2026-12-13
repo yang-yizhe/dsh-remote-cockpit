@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 
 type Call = (method: string, payload?: unknown) => Promise<any>
 type Translate = (key: string) => string
@@ -21,46 +21,68 @@ interface FileView {
 
 const box: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 8 }
 const row: CSSProperties = { display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }
-const button: CSSProperties = {
-  border: '1px solid rgba(127,127,127,.4)',
+const iconButton: CSSProperties = {
+  border: '1px solid rgba(127,127,127,.32)',
   borderRadius: 6,
   background: 'transparent',
   color: 'inherit',
-  padding: '4px 8px',
-  fontSize: 12,
+  minWidth: 28,
+  height: 26,
+  padding: '0 7px',
+  fontSize: 14,
+  lineHeight: 1,
   cursor: 'pointer',
 }
 const list: CSSProperties = {
-  border: '1px solid rgba(127,127,127,.25)',
+  border: '1px solid rgba(127,127,127,.22)',
   borderRadius: 8,
-  maxHeight: 260,
+  maxHeight: 250,
   overflow: 'auto',
 }
-const entry: CSSProperties = {
+const entryStyle: CSSProperties = {
   display: 'flex',
   justifyContent: 'space-between',
   gap: 8,
   width: '100%',
   border: 0,
-  borderBottom: '1px solid rgba(127,127,127,.12)',
+  borderBottom: '1px solid rgba(127,127,127,.1)',
   background: 'transparent',
   color: 'inherit',
   textAlign: 'left',
-  padding: '6px 9px',
+  padding: '5px 8px',
   cursor: 'pointer',
   fontSize: 12,
 }
 const mono: CSSProperties = { fontFamily: 'ui-monospace, monospace', fontSize: 11 }
 const preview: CSSProperties = {
   margin: 0,
-  maxHeight: 360,
+  maxHeight: 320,
   overflow: 'auto',
-  border: '1px solid rgba(127,127,127,.25)',
+  border: '1px solid rgba(127,127,127,.22)',
   borderRadius: 8,
   padding: 10,
   fontSize: 11.5,
   whiteSpace: 'pre-wrap',
   wordBreak: 'break-word',
+}
+const crumb: CSSProperties = {
+  border: 0,
+  background: 'transparent',
+  color: 'inherit',
+  padding: '1px 2px',
+  fontSize: 11,
+  fontFamily: 'ui-monospace, monospace',
+  cursor: 'pointer',
+  opacity: 0.85,
+}
+const search: CSSProperties = {
+  border: '1px solid rgba(127,127,127,.32)',
+  borderRadius: 6,
+  background: 'transparent',
+  color: 'inherit',
+  padding: '4px 7px',
+  fontSize: 12,
+  width: 150,
 }
 
 function sizeText(bytes: number): string {
@@ -73,22 +95,25 @@ export function FilesPanel({
   call,
   t,
   serverId,
+  serverLabel,
   online,
   active,
-  serverLabel,
 }: {
   call: Call
   t: Translate
   serverId: string | undefined
+  serverLabel?: string
   online: boolean
   active: boolean
-  serverLabel?: string
 }) {
   const [path, setPath] = useState('')
   const [entries, setEntries] = useState<Entry[]>([])
   const [file, setFile] = useState<FileView | undefined>(undefined)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [filter, setFilter] = useState('')
+  const [showFilter, setShowFilter] = useState(false)
+  const uploadRef = useRef<HTMLInputElement>(null)
 
   const load = async (target: string) => {
     if (serverId === undefined) return
@@ -123,34 +148,105 @@ export function FilesPanel({
     }
   }
 
+  const newFolder = async () => {
+    if (serverId === undefined) return
+    const name = window.prompt(t('folderName'))
+    if (name === null || name.trim().length === 0) return
+    setBusy(true)
+    try {
+      await call('files.mkdir', { serverId, path, name: name.trim() })
+      await load(path)
+    } catch (caught: unknown) {
+      setError(caught instanceof Error ? caught.message : String(caught))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const upload = async (fileInput: File) => {
+    if (serverId === undefined) return
+    setBusy(true)
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result ?? ''))
+        reader.onerror = () => reject(reader.error ?? new Error('Read failed'))
+        reader.readAsDataURL(fileInput)
+      })
+      await call('files.upload', {
+        serverId,
+        path,
+        name: fileInput.name,
+        data: dataUrl.slice(dataUrl.indexOf(',') + 1),
+      })
+      await load(path)
+    } catch (caught: unknown) {
+      setError(caught instanceof Error ? caught.message : String(caught))
+    } finally {
+      setBusy(false)
+      if (uploadRef.current !== null) uploadRef.current.value = ''
+    }
+  }
+
+  const parts = path.split('/').filter(Boolean)
+  const visible = entries.filter((item) => filter.length === 0 || item.name.toLowerCase().includes(filter.toLowerCase()))
+
   return (
     <section style={box}>
       <div style={row}>
-        <span style={{ fontSize: 15, fontWeight: 600 }}>{t('filesTitle')}{serverLabel === undefined ? '' : ` · ${serverLabel}`}</span>
+        <span style={{ fontSize: 15, fontWeight: 600 }}>{t('filesTitle')}</span>
         <span style={{ ...mono, opacity: 0.45 }}>SFTP</span>
-        <span style={{ ...mono, opacity: 0.65 }}>{path || '~'}</span>
-        <button style={button} disabled={busy || !online} onClick={() => void load(path)}>{t('refresh')}</button>
-        <button
-          style={button}
-          disabled={busy || !online || path === '/'}
-          onClick={() => void load(path === '/' ? '' : path.slice(0, path.lastIndexOf('/')) || '/')}
-        >
-          {t('up')}
-        </button>
+        {serverLabel !== undefined && <span style={{ fontSize: 11, opacity: 0.65 }}>{serverLabel}</span>}
+      </div>
+
+      <div style={row}>
+        <button style={iconButton} title={t('refresh')} aria-label={t('refresh')} disabled={busy || !online} onClick={() => void load(path)}>↻</button>
+        <button style={iconButton} title={t('newFolder')} aria-label={t('newFolder')} disabled={busy || !online} onClick={() => void newFolder()}>🗀+</button>
+        <button style={iconButton} title={t('upload')} aria-label={t('upload')} disabled={busy || !online} onClick={() => uploadRef.current?.click()}>⇧</button>
+        <input
+          ref={uploadRef}
+          type="file"
+          hidden
+          onChange={(event) => {
+            const chosen = event.target.files?.[0]
+            if (chosen !== undefined) void upload(chosen)
+          }}
+        />
+        <button style={iconButton} title={t('filter')} aria-label={t('filter')} disabled={!online} onClick={() => setShowFilter((value) => !value)}>⌕</button>
+        {showFilter && (
+          <input style={search} autoFocus placeholder={t('filter')} value={filter} onChange={(event) => setFilter(event.target.value)} />
+        )}
+        {busy && <span style={{ fontSize: 11, opacity: 0.55 }}>{t('loading')}</span>}
         {!online && <span style={{ fontSize: 11, opacity: 0.7 }}>{t('connectFirst')}</span>}
       </div>
+
+      <div style={row}>
+        <button style={crumb} onClick={() => void load('/')}>/</button>
+        {parts.map((part, index) => {
+          const target = `/${parts.slice(0, index + 1).join('/')}`
+          return (
+            <span key={target} style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+              <button style={crumb} onClick={() => void load(target)}>{part}</button>
+              {index < parts.length - 1 && <span style={{ ...mono, opacity: 0.35 }}>/</span>}
+            </span>
+          )
+        })}
+      </div>
+
       {error.length > 0 && <div style={{ fontSize: 12, color: '#cf222e' }}>{error}</div>}
+
       <div style={list}>
-        {entries.map((item) => (
-          <button key={item.path} style={entry} onClick={() => void (item.directory ? load(item.path) : openFile(item.path))}>
+        {visible.map((item) => (
+          <button key={item.path} style={entryStyle} onClick={() => void (item.directory ? load(item.path) : openFile(item.path))}>
             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
               {item.directory ? '📁 ' : '📄 '}{item.name}
             </span>
             <span style={{ ...mono, opacity: 0.55 }}>{item.directory ? '' : sizeText(item.size)}</span>
           </button>
         ))}
-        {entries.length === 0 && online && <div style={{ padding: 14, fontSize: 12, opacity: 0.65 }}>{t('emptyDirectory')}</div>}
+        {visible.length === 0 && online && <div style={{ padding: 12, fontSize: 12, opacity: 0.65 }}>{t('emptyDirectory')}</div>}
       </div>
+
       {file !== undefined && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <div style={row}>

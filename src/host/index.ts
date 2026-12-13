@@ -292,6 +292,36 @@ export async function handleCockpitRpc(
         if (workspace === undefined) throw new RpcError('cockpit/workspace-not-found', `Unknown workspace path ${path}`)
         return ok({ id: workspace.id, path: workspace.path, title: workspace.title ?? workspace.path })
       }
+      case 'files.mkdir': {
+        const active = requireRuntime(runtime)
+        const id = String(payload?.serverId ?? '')
+        if (active.pool.status(id).connection !== 'online') {
+          throw new RpcError('cockpit/not-connected', 'Connect the server before creating folders')
+        }
+        const path = String(payload?.path ?? '')
+        const name = String(payload?.name ?? '').trim()
+        const created = await active.pool.makeDirectory(id, path, name)
+        appendAudit({ at: new Date().toISOString(), serverId: id, command: `[mkdir] ${created}`, exitCode: 0, redactions: 0 })
+        return ok({ path: created })
+      }
+      case 'files.upload': {
+        const active = requireRuntime(runtime)
+        const id = String(payload?.serverId ?? '')
+        if (active.pool.status(id).connection !== 'online') {
+          throw new RpcError('cockpit/not-connected', 'Connect the server before uploading files')
+        }
+        const path = String(payload?.path ?? '')
+        const name = String(payload?.name ?? '').trim()
+        if (name.length === 0 || name.includes('/') || name === '.' || name === '..') {
+          throw new RpcError('cockpit/file-invalid', 'File name must be one path segment')
+        }
+        const data = Buffer.from(String(payload?.data ?? ''), 'base64')
+        if (data.length > 8 * 1024 * 1024) throw new RpcError('cockpit/file-too-large', 'Uploads are limited to 8 MiB')
+        const target = path === '/' ? `/${name}` : `${path}/${name}`
+        await active.pool.writeFile(id, target, data)
+        appendAudit({ at: new Date().toISOString(), serverId: id, command: `[upload] ${target}`, exitCode: 0, redactions: 0 })
+        return ok({ path: target, size: data.length })
+      }
       case 'files.list': {
         const active = requireRuntime(runtime)
         const id = String(payload?.serverId ?? '')

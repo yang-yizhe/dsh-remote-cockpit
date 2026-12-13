@@ -202,17 +202,13 @@ export function useServers(call: Call): ServerState {
       targetId = saved.id
       setSelectedId(saved.id)
       await refresh()
-      if (form.id === undefined) {
-        await call('servers.connect', {
-          id: saved.id,
-          ...(form.password.length > 0 ? { password: form.password } : {}),
-          ...(form.passphrase.length > 0 ? { passphrase: form.passphrase } : {}),
-          ...(form.jumpPassword.length > 0 ? { jumpPassword: form.jumpPassword } : {}),
-        })
-        setNotice('Connected.')
-      } else {
-        setNotice('Saved.')
-      }
+      await call('servers.connect', {
+        id: saved.id,
+        ...(form.password.length > 0 ? { password: form.password } : {}),
+        ...(form.passphrase.length > 0 ? { passphrase: form.passphrase } : {}),
+        ...(form.jumpPassword.length > 0 ? { jumpPassword: form.jumpPassword } : {}),
+      })
+      setNotice('Connected.')
       setFormState(undefined)
       await refresh()
     } catch (error: unknown) {
