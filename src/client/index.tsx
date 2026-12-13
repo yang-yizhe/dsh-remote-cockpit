@@ -54,6 +54,7 @@ const dictionaries = {
     planName: 'Plan name',
     chooseServer: 'Choose a server',
     chooseSession: 'Target session',
+    chooseWorkspace: 'Workspace',
     createPlan: 'Create plan',
     confirmSend: 'Confirm and send',
     runStep: 'Run step',
@@ -119,7 +120,7 @@ const dictionaries = {
     tabJobs: 'Jobs',
     tabPlanner: 'Planner',
     tabTunnel: 'Tunnel',
-    tabFiles: 'Files',
+    tabFiles: 'Remote files',
     filesTitle: 'Remote files',
     up: 'Up',
     emptyDirectory: 'This directory is empty.',
@@ -181,6 +182,7 @@ const dictionaries = {
     planName: '计划名称',
     chooseServer: '选择服务器',
     chooseSession: '目标会话',
+    chooseWorkspace: '工作区',
     createPlan: '创建计划',
     confirmSend: '确认并发送',
     runStep: '运行步骤',
@@ -445,11 +447,13 @@ function EmptyState({ title, text, chipText }: { title: string; text: string; ch
 const TAB_KEY = 'cockpit.activeTab'
 const KNOWN_TABS: TabId[] = ['monitor', 'jobs', 'planner', 'files', 'tunnel']
 
-function CockpitPanel({ call, t, sessionOptions, openUrl, onNewSession }: { call: Call; t: Translate; sessionOptions: Array<{ id: string; title: string; cwd?: string }>; openUrl: (url: string) => Promise<void>; onNewSession: () => void }) {
+function CockpitPanel({ call, t, sessionOptions, openUrl, onNewSession, initialTab }: { call: Call; t: Translate; sessionOptions: Array<{ id: string; title: string; cwd?: string }>; openUrl: (url: string) => Promise<void>; onNewSession: () => void; initialTab?: TabId }) {
   const [active, setActiveState] = useState<TabId>(() => {
     try {
+      if (initialTab !== undefined) return initialTab
       const saved = localStorage.getItem(TAB_KEY)
-      return saved !== null && (KNOWN_TABS as string[]).includes(saved) ? (saved as TabId) : 'monitor'
+      if (saved !== null && (KNOWN_TABS as string[]).includes(saved)) return saved as TabId
+      return 'monitor'
     } catch {
       return 'monitor'
     }
@@ -559,6 +563,7 @@ function CockpitPanel({ call, t, sessionOptions, openUrl, onNewSession }: { call
             call={call}
             t={t}
             serverId={servers.selectedId}
+            serverLabel={servers.selected?.alias}
             online={servers.selected?.connection === 'online'}
             active={active === 'files'}
           />
@@ -595,11 +600,13 @@ export function apply(ctx: any): void {
     const sessions = ctx.get('sessions')
     const state = sessions?.list?.getSnapshot?.()
     const ids: string[] = state?.ids ?? []
-    return ids.map((id) => ({
-      id,
-      title: state?.byId?.[id]?.displayTitle ?? id.slice(0, 12),
-      cwd: state?.byId?.[id]?.cwd,
-    }))
+    return ids
+      .filter((id) => state?.byId?.[id]?.origin !== 'subagent')
+      .map((id) => ({
+        id,
+        title: state?.byId?.[id]?.displayTitle ?? id.slice(0, 12),
+        cwd: state?.byId?.[id]?.cwd,
+      }))
   }
   const uiWorkspace = ctx.get('uiWorkspace')
   const onNewSession = () => {
@@ -607,17 +614,12 @@ export function apply(ctx: any): void {
   }
 
 
-  const sidebarRight = ctx.get('sidebarRight')
+  const sidebarRight = ctx.sidebarRight
   const openUrl = async (url: string): Promise<void> => {
-    if (sidebarRight?.openTab !== undefined) {
-      try {
-        await sidebarRight.openTab('browser', { params: { url } })
-        return
-      } catch {
-        // The browser tab needs a mounted Session surface; fall back to a normal window.
-      }
+    if (sidebarRight?.openTab === undefined) {
+      throw new Error('Right Sidebar is unavailable; open the Cockpit from a conversation header.')
     }
-    window.open(url, '_blank', 'noopener,noreferrer')
+    await sidebarRight.openTab('browser', { params: { url } })
   }
 
   const call: Call = async (method, payload) => {
@@ -667,6 +669,12 @@ export function apply(ctx: any): void {
       id: 'dsh-remote-cockpit',
       kind: 'cockpit',
       title: () => t('panel'),
+      guide: [{
+        id: 'dsh-remote-cockpit',
+        order: 5,
+        title: () => t('panel'),
+        description: () => t('openCockpit'),
+      }],
     })
   }, 'cockpit: right sidebar tab type')
 
@@ -676,7 +684,7 @@ export function apply(ctx: any): void {
         name: 'sidebar.right.pane.tab',
         key: 'dsh-remote-cockpit',
         locale: NS,
-        inject: () => ({ call, t, sessionOptions: sessionOptions(), openUrl, onNewSession }),
+        inject: () => ({ call, t, sessionOptions: sessionOptions(), openUrl, onNewSession, initialTab: 'files' }),
       },
       CockpitPanel,
     ),

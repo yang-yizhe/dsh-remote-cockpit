@@ -71,6 +71,7 @@ export function PlannerPanel({
   const [busy, setBusy] = useState(false)
   const [newName, setNewName] = useState('')
   const [sessionId, setSessionId] = useState('')
+  const [workspace, setWorkspace] = useState('')
   const [stepTitle, setStepTitle] = useState('')
   const [stepKind, setStepKind] = useState<'shell' | 'prompt'>('prompt')
   const [stepBody, setStepBody] = useState('')
@@ -101,9 +102,17 @@ export function PlannerPanel({
     void refresh()
   }, [active, call, serverId])
 
+  const workspacePaths = [...new Set(sessionOptions.map((session) => session.cwd ?? t('defaultWorkspace')))]
+  const workspaceSessions = sessionOptions.filter((session) => (session.cwd ?? t('defaultWorkspace')) === workspace)
+
   useEffect(() => {
-    if (sessionId.length === 0 && sessionOptions.length > 0) setSessionId(sessionOptions[0]!.id)
-  }, [sessionId, sessionOptions])
+    if (workspace.length === 0 && workspacePaths.length > 0) setWorkspace(workspacePaths[0]!)
+  }, [workspace, workspacePaths.join('|')])
+
+  useEffect(() => {
+    if (workspaceSessions.length === 0) return
+    if (!workspaceSessions.some((session) => session.id === sessionId)) setSessionId(workspaceSessions[0]!.id)
+  }, [workspace, sessionId, workspaceSessions.length])
 
   const plan = plans.find((candidate) => candidate.id === selected)
 
@@ -177,19 +186,13 @@ export function PlannerPanel({
 
       <div style={row}>
         <input style={{ ...input, minWidth: 180 }} placeholder={t('planName')} value={newName} onChange={(event) => setNewName(event.target.value)} />
+        <select style={input} value={workspace} onChange={(event) => setWorkspace(event.target.value)}>
+          <option value="">{t('chooseWorkspace')}</option>
+          {workspacePaths.map((path) => <option key={path} value={path}>{path}</option>)}
+        </select>
         <select style={input} value={sessionId} onChange={(event) => setSessionId(event.target.value)}>
           <option value="">{t('chooseSession')}</option>
-          {Object.entries(
-            sessionOptions.reduce<Record<string, Array<{ id: string; title: string }>>>((groups, session) => {
-              const key = session.cwd ?? t('defaultWorkspace')
-              ;(groups[key] ??= []).push(session)
-              return groups
-            }, {}),
-          ).map(([workspace, sessions]) => (
-            <optgroup key={workspace} label={workspace}>
-              {sessions.map((session) => <option key={session.id} value={session.id}>{session.title}</option>)}
-            </optgroup>
-          ))}
+          {workspaceSessions.map((session) => <option key={session.id} value={session.id}>{session.title}</option>)}
         </select>
         <button style={button} disabled={busy} onClick={onNewSession}>{t('newSession')}</button>
         <button style={button} disabled={busy || newName.trim().length === 0 || serverId === undefined} onClick={() => void createPlan()}>

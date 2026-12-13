@@ -75,12 +75,14 @@ export function FilesPanel({
   serverId,
   online,
   active,
+  serverLabel,
 }: {
   call: Call
   t: Translate
   serverId: string | undefined
   online: boolean
   active: boolean
+  serverLabel?: string
 }) {
   const [path, setPath] = useState('')
   const [entries, setEntries] = useState<Entry[]>([])
@@ -124,7 +126,8 @@ export function FilesPanel({
   return (
     <section style={box}>
       <div style={row}>
-        <span style={{ fontSize: 15, fontWeight: 600 }}>{t('filesTitle')}</span>
+        <span style={{ fontSize: 15, fontWeight: 600 }}>{t('filesTitle')}{serverLabel === undefined ? '' : ` · ${serverLabel}`}</span>
+        <span style={{ ...mono, opacity: 0.45 }}>SFTP</span>
         <span style={{ ...mono, opacity: 0.65 }}>{path || '~'}</span>
         <button style={button} disabled={busy || !online} onClick={() => void load(path)}>{t('refresh')}</button>
         <button
