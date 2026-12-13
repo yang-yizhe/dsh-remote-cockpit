@@ -278,6 +278,10 @@ export class SshPool {
     return full
   }
 
+  async writeTextFile(serverId: string, path: string, content: string): Promise<void> {
+    await this.writeFile(serverId, path, Buffer.from(content, 'utf8'))
+  }
+
   async writeFile(serverId: string, path: string, content: Buffer): Promise<void> {
     await this.withSftp(serverId, async (sftp) => {
       await new Promise<void>((resolve, reject) => {

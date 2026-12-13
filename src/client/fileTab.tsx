@@ -21,6 +21,15 @@ const page: CSSProperties = {
   overflow: 'auto',
 }
 const mono: CSSProperties = { fontFamily: 'ui-monospace, monospace', fontSize: 11 }
+const button: CSSProperties = {
+  border: '1px solid rgba(127,127,127,.4)',
+  borderRadius: 6,
+  background: 'transparent',
+  color: 'inherit',
+  padding: '3px 8px',
+  fontSize: 11,
+  cursor: 'pointer',
+}
 const pre: CSSProperties = {
   margin: 0,
   padding: 12,
@@ -53,6 +62,10 @@ export function RemoteFileTab({
   const path = params?.path ?? ''
   const [file, setFile] = useState<FileView | undefined>(undefined)
   const [error, setError] = useState('')
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState('')
+  const [notice, setNotice] = useState('')
+  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     if (serverId === undefined || path.length === 0) return
@@ -60,7 +73,10 @@ export function RemoteFileTab({
     setError('')
     call('files.read', { serverId, path })
       .then((value) => {
-        if (!cancelled) setFile(value)
+        if (!cancelled) {
+          setFile(value)
+          setDraft(value.content)
+        }
       })
       .catch((caught: unknown) => {
         if (!cancelled) setError(caught instanceof Error ? caught.message : String(caught))
@@ -70,17 +86,47 @@ export function RemoteFileTab({
     }
   }, [call, serverId, path])
 
+  const save = async () => {
+    if (serverId === undefined || file === undefined) return
+    setSaving(true)
+    setError('')
+    setNotice('')
+    try {
+      await call('files.write', { serverId, path, content: draft })
+      setFile({ ...file, content: draft, size: new TextEncoder().encode(draft).length })
+      setEditing(false)
+      setNotice(t('fileSaved'))
+    } catch (caught: unknown) {
+      setError(caught instanceof Error ? caught.message : String(caught))
+    } finally {
+      setSaving(false)
+    }
+  }
+
   return (
     <div style={page}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'baseline', flexWrap: 'wrap' }}>
         <span style={{ fontWeight: 600 }}>{params?.title ?? path.split('/').pop() ?? t('fileTab')}</span>
         {file !== undefined && <span style={{ ...mono, opacity: 0.55 }}>{sizeText(file.size)}{file.truncated ? ' · truncated' : ''}</span>}
+        {file !== undefined && !file.binary && !file.truncated && (
+          editing ? (
+            <>
+              <button style={button} disabled={saving} onClick={() => void save()}>{t('fileSave')}</button>
+              <button style={button} disabled={saving} onClick={() => { setDraft(file.content); setEditing(false); setError('') }}>{t('cancel')}</button>
+            </>
+          ) : (
+            <button style={button} onClick={() => { setDraft(file.content); setEditing(true); setNotice('') }}>{t('fileEdit')}</button>
+          )
+        )}
+        {notice.length > 0 && <span style={{ fontSize: 11, opacity: 0.65 }}>{notice}</span>}
       </div>
       <div style={{ ...mono, opacity: 0.6 }}>{path}</div>
       {error.length > 0 && <div style={{ color: '#cf222e', fontSize: 12 }}>{error}</div>}
       {file !== undefined && (file.binary
         ? <div style={{ fontSize: 12, opacity: 0.7 }}>{t('binaryFile')}</div>
-        : <pre style={pre}>{file.content}</pre>)}
+        : editing
+          ? <textarea style={{ ...pre, minHeight: 360, resize: 'vertical' }} value={draft} onChange={(event) => setDraft(event.target.value)} />
+          : <pre style={pre}>{file.content}</pre>)}
     </div>
   )
 }

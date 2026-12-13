@@ -330,6 +330,23 @@ export async function handleCockpitRpc(
         }
         return ok(await active.pool.listDirectory(id, String(payload?.path ?? '')))
       }
+      case 'files.write': {
+        const active = requireRuntime(runtime)
+        const id = String(payload?.serverId ?? '')
+        if (active.pool.status(id).connection !== 'online') {
+          throw new RpcError('cockpit/not-connected', 'Connect the server before editing files')
+        }
+        const record = await active.store.get(id)
+        if (record?.securityMode === 'read-only') throw new RpcError('cockpit/read-only', 'This server is read-only')
+        const path = String(payload?.path ?? '')
+        const content = String(payload?.content ?? '')
+        const size = Buffer.byteLength(content, 'utf8')
+        if (path.length === 0) throw new RpcError('cockpit/file-invalid', 'A file path is required')
+        if (size > 1024 * 1024) throw new RpcError('cockpit/file-too-large', 'Editing is limited to 1 MiB')
+        await active.pool.writeTextFile(id, path, content)
+        appendAudit({ at: new Date().toISOString(), serverId: id, command: `[write] ${path}`, exitCode: 0, redactions: 0 })
+        return ok({ path, size })
+      }
       case 'files.read': {
         const active = requireRuntime(runtime)
         const id = String(payload?.serverId ?? '')
