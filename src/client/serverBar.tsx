@@ -95,7 +95,13 @@ function draftOf(form: FormState): ServerDraft {
 
 export function useServers(call: Call): ServerState {
   const [servers, setServers] = useState<ServerSummary[]>([])
-  const [selectedId, setSelectedId] = useState<string | undefined>(undefined)
+  const [selectedId, setSelectedId] = useState<string | undefined>(() => {
+    try {
+      return localStorage.getItem('cockpit.selectedServer') ?? undefined
+    } catch {
+      return undefined
+    }
+  })
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [pending, setPending] = useState<(HostKeyInfo & { serverId: string }) | undefined>(undefined)
@@ -114,6 +120,14 @@ export function useServers(call: Call): ServerState {
       setNotice(error instanceof Error ? error.message : String(error))
     }
   }
+
+  useEffect(() => {
+    try {
+      if (selectedId !== undefined) localStorage.setItem('cockpit.selectedServer', selectedId)
+    } catch {
+      // Selection persistence is best-effort.
+    }
+  }, [selectedId])
 
   useEffect(() => {
     let stopped = false

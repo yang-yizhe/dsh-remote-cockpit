@@ -403,8 +403,26 @@ function EmptyState({ title, text, chipText }: { title: string; text: string; ch
   )
 }
 
+const TAB_KEY = 'cockpit.activeTab'
+const KNOWN_TABS: TabId[] = ['monitor', 'jobs', 'planner', 'tunnel']
+
 function CockpitPanel({ call, t, sessionOptions, openUrl }: { call: Call; t: Translate; sessionOptions: Array<{ id: string; title: string }>; openUrl: (url: string) => Promise<void> }) {
-  const [active, setActive] = useState<TabId>('monitor')
+  const [active, setActiveState] = useState<TabId>(() => {
+    try {
+      const saved = localStorage.getItem(TAB_KEY)
+      return saved !== null && (KNOWN_TABS as string[]).includes(saved) ? (saved as TabId) : 'monitor'
+    } catch {
+      return 'monitor'
+    }
+  })
+  const setActive = (id: TabId) => {
+    setActiveState(id)
+    try {
+      localStorage.setItem(TAB_KEY, id)
+    } catch {
+      // Storage may be unavailable in a locked-down WebView.
+    }
+  }
   const [hostState, setHostState] = useState<'checking' | 'online' | 'offline'>('checking')
   const servers = useServers(call)
 
@@ -534,8 +552,12 @@ export function apply(ctx: any): void {
   const sidebarRight = ctx.get('sidebarRight')
   const openUrl = async (url: string): Promise<void> => {
     if (sidebarRight?.openTab !== undefined) {
-      await sidebarRight.openTab('browser', { params: { url } })
-      return
+      try {
+        await sidebarRight.openTab('browser', { params: { url } })
+        return
+      } catch {
+        // The browser tab needs a mounted Session surface; fall back to a normal window.
+      }
     }
     window.open(url, '_blank', 'noopener,noreferrer')
   }

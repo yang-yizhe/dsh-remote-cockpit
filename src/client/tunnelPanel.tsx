@@ -68,6 +68,14 @@ export function TunnelPanel({
   const [busy, setBusy] = useState(false)
   const [manualPort, setManualPort] = useState('')
 
+  const openInBrowser = async (url: string) => {
+    try {
+      await openInBrowser(url)
+    } catch {
+      setNotice(`${t('openService')}: ${url}`)
+    }
+  }
+
   const refresh = async () => {
     try {
       const result = await call('tunnels.list', {})
@@ -111,7 +119,7 @@ export function TunnelPanel({
     try {
       const tunnel = await call('tunnels.open', { serverId, remotePort: port })
       await refresh()
-      await openUrl(tunnel.url)
+      await openInBrowser(tunnel.url)
     } catch (error: unknown) {
       setNotice(error instanceof Error ? error.message : String(error))
     } finally {
@@ -126,7 +134,7 @@ export function TunnelPanel({
       const tunnel = await call('tunnels.open', { serverId, remotePort: service.port })
       await refresh()
       const url = service.token === undefined ? tunnel.url : `${tunnel.url}?token=${encodeURIComponent(service.token)}`
-      await openUrl(url)
+      await openInBrowser(url)
     } catch (error: unknown) {
       setNotice(error instanceof Error ? error.message : String(error))
     } finally {
@@ -178,7 +186,8 @@ export function TunnelPanel({
           {tunnels.map((tunnel) => (
             <div style={row} key={tunnel.id}>
               <span style={mono}>:{tunnel.remotePort} → 127.0.0.1:{tunnel.localPort}</span>
-              <button style={button} onClick={() => void openUrl(tunnel.url)}>{t('openService')}</button>
+              <a href={tunnel.url} target="_blank" rel="noreferrer" style={{ ...mono, color: 'inherit' }}>{tunnel.url}</a>
+              <button style={button} onClick={() => void openInBrowser(tunnel.url)}>{t('openService')}</button>
               <button style={button} onClick={() => void call('tunnels.close', { tunnelId: tunnel.id }).then(refresh)}>{t('closeTunnel')}</button>
             </div>
           ))}
