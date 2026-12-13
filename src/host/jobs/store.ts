@@ -63,6 +63,12 @@ export class JobStore {
     await handle.table('jobs').put(parsed.id, parsed)
   }
 
+  async remove(id: string): Promise<void> {
+    const handle = await this.domain()
+    if (handle === undefined) return
+    await handle.table('jobs').delete(id)
+  }
+
   async close(): Promise<void> {
     if (this.handle !== undefined) {
       const handle = this.handle

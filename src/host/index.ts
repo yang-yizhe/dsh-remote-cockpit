@@ -223,6 +223,9 @@ export async function handleCockpitRpc(
         const active = requireRuntime(runtime)
         return ok(await active.jobs.stop(active.pool, String(payload?.jobId ?? '')))
       }
+      case 'jobs.delete':
+        await requireRuntime(runtime).jobs.delete(String(payload?.jobId ?? ''))
+        return ok({ deleted: true })
       case 'jobs.restart': {
         const active = requireRuntime(runtime)
         const job = await active.jobs.find(String(payload?.jobId ?? ''))

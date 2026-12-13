@@ -58,8 +58,12 @@ test('job manager starts, refreshes, reads logs, and stops', async () => {
   const refreshed = await manager.refresh(pool, job.id)
   assert.equal(refreshed.status, 'completed')
   assert.equal(refreshed.exitCode, 0)
+  await manager.delete(refreshed.id)
+  assert.equal((await manager.list()).some((entry) => entry.id === refreshed.id), false)
   const runningJob = await manager.start(pool, { id: 'srv-1' }, 'sleep 60')
+  await assert.rejects(() => manager.delete(runningJob.id))
   const stopped = await manager.stop(pool, runningJob.id)
+  await manager.delete(runningJob.id)
   assert.equal(stopped.status, 'killed')
   assert.ok(calls.some((command) => command.includes('nohup')))
   assert.ok(calls.some((command) => command.includes('sh "$HOME/.dsh-cockpit/jobs/')))
@@ -71,6 +75,7 @@ test('job records hydrate from the persisted store', async () => {
   const store = {
     list: async () => [...stored.values()],
     put: async (record) => { stored.set(record.id, record) },
+    remove: async (id) => { stored.delete(id) },
     close: async () => undefined,
   }
   const pool = { exec: async () => ({ stdout: '1000\n', stderr: '', code: 0 }) }
@@ -81,6 +86,9 @@ test('job records hydrate from the persisted store', async () => {
   assert.equal(listed.length, 1)
   assert.equal(listed[0].id, job.id)
   assert.equal(listed[0].status, 'running')
+  const completed = await second.refresh(pool, job.id)
+  await second.delete(completed.id)
+  assert.equal((await new JobManager(store).list()).length, 0)
 })
 
 test('uses tmux when the remote reports it', async () => {

@@ -143,6 +143,17 @@ export function JobsPanel({ call, t, active }: { call: Call; t: Translate; activ
                 <button style={button} disabled={busy} onClick={() => void run('jobs.stop', { jobId: job.id })}>{t('stop')}</button>
               )}
               <button style={button} disabled={busy} onClick={() => void run('jobs.restart', { jobId: job.id })}>{t('restart')}</button>
+              {job.status !== 'running' && (
+                <button
+                  style={button}
+                  disabled={busy}
+                  onClick={() => {
+                    if (window.confirm('Delete this job record?')) void run('jobs.delete', { jobId: job.id })
+                  }}
+                >
+                  {t('delete')}
+                </button>
+              )}
             </div>
           </div>
           <div style={{ ...mono, maxHeight: 64 }}>{job.command}</div>

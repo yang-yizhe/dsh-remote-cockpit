@@ -143,6 +143,14 @@ export class JobManager {
     return job
   }
 
+  async delete(id: string): Promise<void> {
+    await this.hydrate()
+    const job = this.require(id)
+    if (job.status === 'running') throw new Error('Stop the job before deleting it')
+    this.jobs.delete(id)
+    await this.store?.remove(id)
+  }
+
   async restart(pool: SshPool, server: ServerRecord, id: string): Promise<JobRecord> {
     await this.hydrate()
     const old = this.require(id)
