@@ -1,7 +1,7 @@
 # Remote Compute Cockpit 开发规划书
 
 > **项目名**：`dsh-remote-cockpit`（工作名 Remote Compute Cockpit）
-> **配套设计书**：[DESIGN.md](./DESIGN.md)
+> **配套设计书**：[remote_compute_cockpit.md](./remote_compute_cockpit.md)
 > **适用基线**：DeepSeek Harness `0.3.0-rc.1`（Desktop）
 > **文档性质**：执行指导手册。按依赖顺序排列，不含时间估算；每一步都是一个可独立验收的里程碑。
 > **状态**：规划稿（v1）。执行过程中只更新本文件的“进度看板”“偏差记录”和 ADR 状态，不改写历史决策。
@@ -39,7 +39,7 @@
 
 | 步骤 | 里程碑 | 状态 |
 | --- | --- | --- |
-| 步骤 0 | 风险探针与技术决策复核 | 已完成（见 `docs/spikes.md`） |
+| 步骤 0 | 风险探针与技术决策复核 | 已完成（见 `dsh-remote-cockpit/docs/spikes.md`） |
 | 步骤 1 | 可安装双端骨架与 CI | 已完成 |
 | 步骤 2 | 多服务器连接管理与 SSH 连接池 | 已完成（mock 验收；真实服务器/多机/重连列为发布前门禁） |
 | 步骤 3 | 凭据保险箱、脱敏与安全模式 | 已完成（mock 验收；native 审批/credentials/自动锁定列为发布前门禁） |
@@ -50,7 +50,7 @@
 | 步骤 8 | 定时、依赖与资源条件触发 | 已完成（核心/单测；真实定时/GPU/重启对账列为发布前门禁） |
 | 步骤 9 | 端口隧道与 Web 服务面板 | 已完成（核心/单测；真实 Jupyter/Web 嵌入列为发布前门禁） |
 | 步骤 10 | 受控 Auto-Pilot 与 AI 辅助规划 | 已完成（核心/单测；live 解锁与 pause/kill 实操列为发布前门禁） |
-| 步骤 11 | 质量收口、开源发布与生态运营 | GitHub 已发布 Pre-release（CI/Release 绿）；npm 与实机门禁待完成 |
+| 步骤 11 | 质量收口、开源发布与生态运营 | GitHub v0.1.0-rc.5 已发布；npm rc.4 live、rc.5 处理中；真实 Jupyter/native 审批已过 |
 
 ### 0.4 不能做的事（范围控制）
 
@@ -495,7 +495,7 @@ export interface PlanStep {
 
 ### 步骤 0：风险探针与技术决策复核
 
-**状态**：已完成。结果见 [`docs/spikes.md`](./docs/spikes.md)。
+**状态**：已完成。结果见 [`dsh-remote-cockpit/docs/spikes.md`](./dsh-remote-cockpit/docs/spikes.md)。
 
 **目标**：用最小代码验证 6 个可能推翻架构的假设，避免在错误地基上写产品代码。
 
@@ -572,7 +572,7 @@ export interface PlanStep {
 
 ### 步骤 2：多服务器连接管理与 SSH 连接池
 
-**状态**：已完成（用户决定先用 mock 验收）。解析器、storageDomain、密码/私钥/跳板机连接池、host key 信任与 UI 均通过；真实服务器、5 机并发、断线重连、host key 变更、SSH Agent 列为发布前门禁。记录见 [`docs/step2.md`](./docs/step2.md)。
+**状态**：已完成（用户决定先用 mock 验收）。解析器、storageDomain、密码/私钥/跳板机连接池、host key 信任与 UI 均通过；真实服务器、5 机并发、断线重连、host key 变更、SSH Agent 列为发布前门禁。记录见 [`dsh-remote-cockpit/docs/step2.md`](./dsh-remote-cockpit/docs/step2.md)。
 
 **目标**：把“粘一条 SSH 命令就能连上”做成稳定能力，并支持多机切换、分组、状态与延迟。
 
@@ -616,7 +616,7 @@ export interface PlanStep {
 
 ### 步骤 3：凭据保险箱、脱敏与安全模式
 
-**状态**：已完成（用户决定先用 mock 验收）。SecretStore 三后端、AES-GCM vault、脱敏、read-only/safe-guard/yolo、审计与安全面板通过；native 审批 composer、credentials 实机写入、自动锁定列为 v0.1 发布前门禁。记录见 [`docs/step3.md`](./docs/step3.md)。
+**状态**：已完成（用户决定先用 mock 验收）。SecretStore 三后端、AES-GCM vault、脱敏、read-only/safe-guard/yolo、审计与安全面板通过；native 审批 composer、credentials 实机写入、自动锁定列为 v0.1 发布前门禁。记录见 [`dsh-remote-cockpit/docs/step3.md`](./dsh-remote-cockpit/docs/step3.md)。
 
 **目标**：把“LLM-Blind”从口号变成可测试的代码约束。
 
@@ -664,7 +664,7 @@ export interface PlanStep {
 
 ### 步骤 4：Agent 工具集
 
-**状态**：已完成（核心工具与安全中间件）。`remote_list_servers`/`remote_exec` 已实机调用；metrics/job 解析与 JobManager 单测通过；完整 live 闭环并入步骤 5/6 验收。记录见 [`docs/step4.md`](./docs/step4.md)。
+**状态**：已完成（核心工具与安全中间件）。`remote_list_servers`/`remote_exec` 已实机调用；metrics/job 解析与 JobManager 单测通过；完整 live 闭环并入步骤 5/6 验收。记录见 [`dsh-remote-cockpit/docs/step4.md`](./dsh-remote-cockpit/docs/step4.md)。
 
 **目标**：让 DSH Agent 能安全地“看服务器、读指标、跑命令、挂任务、查计划”，同时不破坏本地工具。
 
@@ -702,7 +702,7 @@ export interface PlanStep {
 
 ### 步骤 5：实时遥测面板
 
-**状态**：已完成（mock 主机）。聚合探针、解析器、`metrics.get`、120 点历史、Monitor 面板、阈值与网络卡片均通过；真实 GPU、多发行版、10 分钟稳定性列为 v0.1 发布前门禁。记录见 [`docs/step5.md`](./docs/step5.md)。
+**状态**：已完成（mock 主机）。聚合探针、解析器、`metrics.get`、120 点历史、Monitor 面板、阈值与网络卡片均通过；真实 GPU、多发行版、10 分钟稳定性列为 v0.1 发布前门禁。记录见 [`dsh-remote-cockpit/docs/step5.md`](./dsh-remote-cockpit/docs/step5.md)。
 
 **目标**：2.5 s 级刷新，CPU/内存/磁盘/网络/GPU 一屏看清，异常可一键交给 DSH。
 
@@ -742,7 +742,7 @@ export interface PlanStep {
 
 ### 步骤 6：后台长任务托管
 
-**状态**：已完成（核心实现与单测）。tmux/nohup、`cockpit_jobs` 持久化、hydrate、jobs RPC 与 Jobs Tab 已实现；真实远端任务、DSH 重启恢复、5 分钟任务列为 v0.1 发布前门禁。记录见 [`docs/step6.md`](./docs/step6.md)。
+**状态**：已完成（核心实现与单测）。tmux/nohup、`cockpit_jobs` 持久化、hydrate、jobs RPC 与 Jobs Tab 已实现；真实远端任务、DSH 重启恢复、5 分钟任务列为 v0.1 发布前门禁。记录见 [`dsh-remote-cockpit/docs/step6.md`](./dsh-remote-cockpit/docs/step6.md)。
 
 **目标**：任务在远端持久运行；DSH 重启/断网后能重新接管、看日志、停止/重启。
 
@@ -781,7 +781,7 @@ export interface PlanStep {
 
 ### 步骤 7：规划流水线与 Co-Pilot
 
-**状态**：已完成（核心实现与单测）。plans domain、状态机、Prompt 模板、Co-Pilot 确认、Shell 运行、plan_* 工具与 Planner UI 已实现；真实确认发送、4 步端到端、重启恢复列为 v0.1 发布前门禁。记录见 [`docs/step7.md`](./docs/step7.md)。
+**状态**：已完成（核心实现与单测）。plans domain、状态机、Prompt 模板、Co-Pilot 确认、Shell 运行、plan_* 工具与 Planner UI 已实现；真实确认发送、4 步端到端、重启恢复列为 v0.1 发布前门禁。记录见 [`dsh-remote-cockpit/docs/step7.md`](./dsh-remote-cockpit/docs/step7.md)。
 
 **目标**：把“Step 1 → Step 2 → Step 3”的计划、预设 Prompt、进度看板和确认接力做出来。
 
@@ -827,7 +827,7 @@ export interface PlanStep {
 
 ### 步骤 8：定时、依赖与资源条件触发
 
-**状态**：已完成（核心触发器与单测）。after-success/after-failure/manual/at/gpu-idle、5 s tick、UI 触发器表单与 plans.tick 已实现；真实定时、GPU 条件、重启对账列为 v0.1 发布前门禁。记录见 [`docs/step8.md`](./docs/step8.md)。
+**状态**：已完成（核心触发器与单测）。after-success/after-failure/manual/at/gpu-idle、5 s tick、UI 触发器表单与 plans.tick 已实现；真实定时、GPU 条件、重启对账列为 v0.1 发布前门禁。记录见 [`dsh-remote-cockpit/docs/step8.md`](./dsh-remote-cockpit/docs/step8.md)。
 
 **目标**：支持“今晚 23:00 跑评测”“Step 1 失败时降学习率重跑”“GPU 0 空闲 30 s 后开跑”。
 
@@ -866,7 +866,7 @@ export interface PlanStep {
 
 ### 步骤 9：端口隧道与 Web 服务面板
 
-**状态**：已完成（核心与单测）。TunnelManager、forwardOut、端口发现、Jupyter token、tunnels RPC、Tunnel UI 与清理已实现；真实 Jupyter/TensorBoard、Web frame 限制、一键拉起列为 v0.1 发布前门禁。记录见 [`docs/step9.md`](./docs/step9.md)。
+**状态**：已完成（核心与单测）。TunnelManager、forwardOut、端口发现、Jupyter token、tunnels RPC、Tunnel UI 与清理已实现；真实 Jupyter/TensorBoard、Web frame 限制、一键拉起列为 v0.1 发布前门禁。记录见 [`dsh-remote-cockpit/docs/step9.md`](./dsh-remote-cockpit/docs/step9.md)。
 
 **目标**：不用手敲 `ssh -L`，在 Cockpit 里发现并打开 Jupyter/TensorBoard/Gradio。
 
@@ -906,7 +906,7 @@ export interface PlanStep {
 
 ### 步骤 10：受控 Auto-Pilot 与 AI 辅助规划
 
-**状态**：已完成（核心状态机与单测）。arm/disarm、步数预算、重启 safetyReset、killAll、自动 Prompt/Shell、异常暂停、审计与 AI 补全提示均实现；真实 UI 解锁、live 发送、pause/kill 实操列为 v0.1 发布前门禁。记录见 [`docs/step10.md`](./docs/step10.md)。
+**状态**：已完成（核心状态机与单测）。arm/disarm、步数预算、重启 safetyReset、killAll、自动 Prompt/Shell、异常暂停、审计与 AI 补全提示均实现；真实 UI 解锁、live 发送、pause/kill 实操列为 v0.1 发布前门禁。记录见 [`dsh-remote-cockpit/docs/step10.md`](./dsh-remote-cockpit/docs/step10.md)。
 
 **目标**：在用户明确解锁的前提下，让计划自动接力；异常时立即停，不失控。
 
