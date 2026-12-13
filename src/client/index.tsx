@@ -585,7 +585,7 @@ function CockpitPanel({ call, t, sessionOptions, openUrl, onNewSession }: { call
   )
 }
 
-export const inject = ['slots', 'locale', 'connection']
+export const inject = ['slots', 'locale', 'connection', 'sidebarRightTabs', 'sidebarRight']
 
 export function apply(ctx: any): void {
   ctx.effect(() => ctx.locale.register(NS, dictionaries), 'cockpit: locale')
