@@ -32,7 +32,7 @@ test('discovers jupyter and tensorboard listening services', async () => {
         'LISTEN 0 128 127.0.0.1:8888 0.0.0.0:* users:(("jupyter-lab",pid=1,fd=3))',
         'LISTEN 0 128 127.0.0.1:6006 0.0.0.0:* users:(("tensorboard",pid=2,fd=3))',
         '##jupyter',
-        'http://127.0.0.1:8888/?token=abcdef0123456789',
+        'http://autodl-container-x:8888/jupyter/?token=abcdef0123456789',
       ].join('\n'),
       stderr: '',
       code: 0,
@@ -43,5 +43,6 @@ test('discovers jupyter and tensorboard listening services', async () => {
   const jupyter = services.find((service) => service.kind === 'jupyter')
   assert.equal(jupyter.port, 8888)
   assert.equal(jupyter.token, 'abcdef0123456789')
+  assert.equal(jupyter.path, '/jupyter/')
   assert.equal(services.find((service) => service.kind === 'tensorboard').port, 6006)
 })

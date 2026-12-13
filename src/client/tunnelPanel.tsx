@@ -8,6 +8,7 @@ interface Service {
   process: string
   kind: string
   token?: string
+  path?: string
 }
 
 interface Tunnel {
@@ -68,12 +69,58 @@ export function TunnelPanel({
   const [busy, setBusy] = useState(false)
   const [manualPort, setManualPort] = useState('')
   const [previewUrl, setPreviewUrl] = useState('')
+  const [reversePort, setReversePort] = useState('')
+  const [localHost, setLocalHost] = useState('127.0.0.1')
+  const [localPort, setLocalPort] = useState('')
+  const [reverse, setReverse] = useState<Array<{ remotePort: number; localHost: string; localPort: number }>>([])
 
   const openInBrowser = async (url: string) => {
     try {
-      await openInBrowser(url)
-    } catch {
-      setNotice(`${t('openService')}: ${url}`)
+      await openUrl(url)
+      setNotice(t('openedInSidebar'))
+    } catch (error: unknown) {
+      setNotice(`${t('openFailed')}: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  }
+
+  const serviceUrl = (tunnel: Tunnel, service: Service): string => {
+    const base = tunnel.url.replace(/\/$/, '')
+    const path = service.path ?? '/'
+    const normalized = path.startsWith('/') ? path : `/${path}`
+    return service.token === undefined
+      ? `${base}${normalized}`
+      : `${base}${normalized}?token=${encodeURIComponent(service.token)}`
+  }
+
+  const openReverse = async () => {
+    if (serverId === undefined) return
+    const rp = Number(reversePort)
+    const lp = Number(localPort)
+    if (!Number.isInteger(rp) || rp < 1 || rp > 65535 || !Number.isInteger(lp) || lp < 1 || lp > 65535) {
+      setNotice(t('invalidPort'))
+      return
+    }
+    setBusy(true)
+    setNotice('')
+    try {
+      await call('tunnels.openReverse', { serverId, remotePort: rp, localHost, localPort: lp })
+      setReverse((current) => [...current, { remotePort: rp, localHost, localPort: lp }])
+      setReversePort('')
+      setLocalPort('')
+    } catch (error: unknown) {
+      setNotice(error instanceof Error ? error.message : String(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const closeReverse = async (remotePort: number) => {
+    if (serverId === undefined) return
+    try {
+      await call('tunnels.closeReverse', { serverId, remotePort })
+      setReverse((current) => current.filter((item) => item.remotePort !== remotePort))
+    } catch (error: unknown) {
+      setNotice(error instanceof Error ? error.message : String(error))
     }
   }
 
@@ -135,7 +182,7 @@ export function TunnelPanel({
     try {
       const tunnel = await call('tunnels.open', { serverId, remotePort: service.port })
       await refresh()
-      const url = service.token === undefined ? tunnel.url : `${tunnel.url}?token=${encodeURIComponent(service.token)}`
+      const url = serviceUrl(tunnel, service)
       setPreviewUrl(url)
       await openInBrowser(url)
     } catch (error: unknown) {
@@ -195,13 +242,30 @@ export function TunnelPanel({
         </div>
       )}
 
+      <div style={{ borderTop: '1px solid rgba(127,127,127,.2)', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div style={{ fontSize: 11, opacity: 0.6 }}>{t('reverseTitle')}</div>
+        <div style={row}>
+          <input style={{ ...input, width: 100 }} type="number" placeholder={t('remotePort')} value={reversePort} onChange={(event) => setReversePort(event.target.value)} />
+          <input style={{ ...input, width: 130 }} placeholder={t('localHost')} value={localHost} onChange={(event) => setLocalHost(event.target.value)} />
+          <input style={{ ...input, width: 100 }} type="number" placeholder={t('localPort')} value={localPort} onChange={(event) => setLocalPort(event.target.value)} />
+          <button style={button} disabled={busy || !online} onClick={() => void openReverse()}>{t('addReverse')}</button>
+        </div>
+        <div style={{ fontSize: 11, opacity: 0.55 }}>{t('reverseHint')}</div>
+        {reverse.map((item) => (
+          <div style={row} key={item.remotePort}>
+            <span style={mono}>remote 127.0.0.1:{item.remotePort} → local {item.localHost}:{item.localPort}</span>
+            <button style={button} onClick={() => void closeReverse(item.remotePort)}>{t('closeTunnel')}</button>
+          </div>
+        ))}
+      </div>
+
       {tunnels.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <div style={{ fontSize: 12, opacity: 0.65 }}>{t('activeTunnels')}</div>
           {tunnels.map((tunnel) => (
             <div style={row} key={tunnel.id}>
               <span style={mono}>:{tunnel.remotePort} → 127.0.0.1:{tunnel.localPort}</span>
-              <a href={tunnel.url} target="_blank" rel="noreferrer" style={{ ...mono, color: 'inherit' }}>{tunnel.url}</a>
+              <button style={{ ...button, ...mono }} onClick={() => void openInBrowser(tunnel.url)}>{tunnel.url}</button>
               <button style={button} onClick={() => void openInBrowser(tunnel.url)}>{t('openService')}</button>
               <button style={button} onClick={() => void call('tunnels.close', { tunnelId: tunnel.id }).then(refresh)}>{t('closeTunnel')}</button>
             </div>

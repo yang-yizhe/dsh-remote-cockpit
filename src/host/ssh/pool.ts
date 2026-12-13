@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { connect as netConnect, type Socket } from 'node:net'
 import { homedir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
 import { Client, type ConnectConfig, type ClientChannel, type SFTPWrapper } from 'ssh2'
@@ -19,6 +20,7 @@ interface PoolEntry {
   state: ConnectionState
   client?: Client
   sftp?: SFTPWrapper
+  reverse?: Map<number, { localHost: string; localPort: number; sockets: Set<ClientChannel | Socket> }>
   jump?: Client
   secret?: SecretBundle
   latencyMs?: number
@@ -98,6 +100,7 @@ export class SshPool {
       secret,
       desired: true,
       attempts: 0,
+      reverse: new Map(),
     }
     this.entries.set(server.id, entry)
     try {
@@ -283,6 +286,31 @@ export class SshPool {
     })
   }
 
+  async openReverse(serverId: string, remotePort: number, localHost: string, localPort: number): Promise<void> {
+    const entry = this.entries.get(serverId)
+    if (entry?.client === undefined || entry.state !== 'online') {
+      throw new RpcError('cockpit/not-connected', 'Connect the server before adding a reverse tunnel')
+    }
+    if (!entry.reverse) entry.reverse = new Map()
+    if (entry.reverse.has(remotePort)) throw new RpcError('cockpit/tunnel-exists', 'This remote port is already reverse-forwarded')
+    await new Promise<void>((resolve, reject) => {
+      entry.client!.forwardIn('127.0.0.1', remotePort, (error) => (error ? reject(error) : resolve()))
+    })
+    entry.reverse.set(remotePort, { localHost, localPort, sockets: new Set() })
+  }
+
+  async closeReverse(serverId: string, remotePort: number): Promise<void> {
+    const entry = this.entries.get(serverId)
+    const target = entry?.reverse?.get(remotePort)
+    if (target === undefined) return
+    entry!.reverse!.delete(remotePort)
+    for (const socket of target.sockets) socket.destroy()
+    await new Promise<void>((resolve) => {
+      entry!.client?.unforwardIn('127.0.0.1', remotePort, () => resolve())
+      if (entry!.client === undefined) resolve()
+    })
+  }
+
   async createForward(serverId: string, remoteHost: string, remotePort: number): Promise<ClientChannel> {
     const entry = this.entries.get(serverId)
     if (entry?.client === undefined || entry.state !== 'online') {
@@ -311,6 +339,10 @@ export class SshPool {
     entry.timer = undefined
     entry.sftp?.end()
     entry.sftp = undefined
+    for (const reverse of entry.reverse?.values() ?? []) {
+      for (const socket of reverse.sockets) socket.destroy()
+    }
+    entry.reverse?.clear()
     entry.client?.end()
     entry.jump?.end()
     entry.client = undefined
@@ -363,6 +395,22 @@ export class SshPool {
         label: server.alias,
       })
       entry.client = opened.client
+      entry.client.on('tcp connection', (info: any, accept: () => ClientChannel, reject: () => void) => {
+        const target = entry.reverse?.get(Number(info.destPort))
+        if (target === undefined) {
+          reject()
+          return
+        }
+        const channel = accept()
+        const socket = netConnect(target.localPort, target.localHost)
+        target.sockets.add(channel)
+        target.sockets.add(socket)
+        channel.on('close', () => target.sockets.delete(channel))
+        socket.on('close', () => target.sockets.delete(socket))
+        socket.on('error', () => channel.destroy())
+        channel.on('error', () => socket.destroy())
+        socket.pipe(channel).pipe(socket)
+      })
       entry.state = 'online'
       entry.latencyMs = Date.now() - started
       entry.attempts = 0

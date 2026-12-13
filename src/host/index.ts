@@ -365,6 +365,25 @@ export async function handleCockpitRpc(
         }
         return ok(await active.tunnels.open(id, Number(payload?.remotePort), String(payload?.remoteHost ?? '127.0.0.1')))
       }
+      case 'tunnels.openReverse': {
+        const active = requireRuntime(runtime)
+        const serverId = String(payload?.serverId ?? '')
+        if (active.pool.status(serverId).connection !== 'online') {
+          throw new RpcError('cockpit/not-connected', 'Connect the server before adding a reverse tunnel')
+        }
+        const remotePort = Number(payload?.remotePort)
+        const localHost = String(payload?.localHost ?? '127.0.0.1')
+        const localPort = Number(payload?.localPort)
+        if (!Number.isInteger(remotePort) || remotePort < 1 || remotePort > 65535 ||
+            !Number.isInteger(localPort) || localPort < 1 || localPort > 65535) {
+          throw new RpcError('cockpit/tunnel-invalid', 'Ports must be 1-65535')
+        }
+        await active.pool.openReverse(serverId, remotePort, localHost, localPort)
+        return ok({ serverId, remotePort, localHost, localPort })
+      }
+      case 'tunnels.closeReverse':
+        await requireRuntime(runtime).pool.closeReverse(String(payload?.serverId ?? ''), Number(payload?.remotePort))
+        return ok({ closed: true })
       case 'tunnels.close':
         await requireRuntime(runtime).tunnels.close(String(payload?.tunnelId ?? ''))
         return ok({ closed: true })
