@@ -27,6 +27,7 @@ test('parses a telemetry probe snapshot', async () => {
   assert.equal(snapshot.os, 'Linux')
   assert.equal(snapshot.load[0], 0.1)
   assert.equal(snapshot.memory.total, 1_000_000_000)
+  assert.equal(snapshot.memory.available, 600_000_000)
   assert.equal(snapshot.disks[0].percent, 40)
   assert.equal(snapshot.gpus[0].name, 'NVIDIA GeForce RTX 4090')
   assert.equal(snapshot.gpus[0].memoryUsed, 19400 * 1024 * 1024)

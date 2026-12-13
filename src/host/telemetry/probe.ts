@@ -76,7 +76,7 @@ function parseMemory(lines: string[]): TelemetrySnapshot['memory'] {
   return {
     total: values[0] ?? 0,
     used: values[1] ?? 0,
-    available: values[2] ?? 0,
+    available: values[5] ?? values[2] ?? 0,
     swapTotal: swapValues[0] ?? 0,
     swapUsed: swapValues[1] ?? 0,
   }

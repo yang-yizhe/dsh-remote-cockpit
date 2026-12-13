@@ -7,6 +7,11 @@
 - Cockpit main panel with Monitor, Jobs, Planner, and Tunnel tabs.
 - Step 0 probes: SSH password auth, RPC round trip, browser tab, Session prompt, AES-256-GCM vault.
 
+## 0.1.0-rc.3
+
+- Fix memory telemetry: `available` now comes from `free`'s available column, not the free column.
+- Verified against a real AutoDL RTX 3080 Ti host; GPU/CPU/disk/network fields populate.
+
 ## 0.1.0-rc.2
 
 - Hydrate persisted jobs before logs/status/stop/restart lookups.
