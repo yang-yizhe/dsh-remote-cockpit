@@ -138,9 +138,10 @@ export function useServers(call: Call): ServerState {
     setFormState(emptyForm())
   }
 
-  const openEdit = () => {
-    const server = servers.find((item) => item.id === selectedId)
+  const openEditFor = (id: string) => {
+    const server = servers.find((item) => item.id === id)
     if (server === undefined) return
+    setSelectedId(id)
     setPending(undefined)
     setNotice('')
     setFormState({
@@ -161,6 +162,10 @@ export function useServers(call: Call): ServerState {
       jumpUsername: server.jump?.username ?? '',
       jumpPassword: '',
     })
+  }
+
+  const openEdit = () => {
+    if (selectedId !== undefined) openEditFor(selectedId)
   }
 
   const closeForm = () => setFormState(undefined)
@@ -218,7 +223,8 @@ export function useServers(call: Call): ServerState {
       return
     }
     if (code === 'cockpit/auth-required') {
-      setNotice('Password was cleared when the Host restarted. Select the server, click Edit, re-enter the password, then Connect.')
+      if (serverId !== undefined) openEditFor(serverId)
+      setNotice('Password was cleared when the Host restarted. Re-enter it in the form and Connect.')
       return
     }
     if (code === 'cockpit/host-key-changed' && details !== undefined) {
