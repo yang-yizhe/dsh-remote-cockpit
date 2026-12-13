@@ -122,7 +122,10 @@ export function Monitor({
   useEffect(() => {
     if (!active || !online || serverId === undefined) return
     let stopped = false
+    let inFlight = false
     const tick = async () => {
+      if (inFlight) return
+      inFlight = true
       try {
         const result = await call('metrics.get', { serverId })
         if (stopped) return
@@ -131,6 +134,8 @@ export function Monitor({
         setError('')
       } catch (caught: unknown) {
         if (!stopped) setError(caught instanceof Error ? caught.message : String(caught))
+      } finally {
+        inFlight = false
       }
     }
     void tick()
