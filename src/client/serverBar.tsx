@@ -217,6 +217,10 @@ export function useServers(call: Call): ServerState {
       setNotice(`Host key for ${details.host} is not trusted.`)
       return
     }
+    if (code === 'cockpit/auth-required') {
+      setNotice('Password was cleared when the Host restarted. Select the server, click Edit, re-enter the password, then Connect.')
+      return
+    }
     if (code === 'cockpit/host-key-changed' && details !== undefined) {
       setPending(undefined)
       setNotice(
