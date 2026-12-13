@@ -21,7 +21,7 @@ The plugin does **not** claim to protect against:
 - a user pasting a password into a chat message;
 - a compromised remote server.
 
-The default `session` secret mode keeps secrets in Host memory. The optional `vault` mode stores AES-256-GCM ciphertext unlocked by a user passphrase. The `credentials` convenience mode uses DSH's local credential file, which is readable by the same OS user; the UI must label it accordingly.
+The default `session` secret mode keeps secrets in the Desktop process memory: plugin reloads keep them, quitting DSH clears them. The optional `vault` mode stores AES-256-GCM ciphertext unlocked by a user passphrase and survives app restarts. The `credentials` convenience mode uses DSH's local credential file, which is readable by the same OS user; the UI must label it accordingly.
 
 ## Remote output
 

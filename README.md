@@ -81,7 +81,7 @@ dsh plugin --profile desktop remove dsh-remote-cockpit
 ## Security boundary
 
 - Passwords, passphrases, and private-key contents never enter model prompts, tool arguments, tool results, or session logs.
-- The default secret mode keeps them in Host memory only; the encrypted vault and DSH credentials mode are opt-in.
+- The default secret mode keeps them in the Desktop process memory (survives plugin reloads, cleared on quit); the encrypted vault and DSH credentials mode are opt-in.
 - This plugin does **not** claim to defend against a process running as the same OS user. See [SECURITY.md](./SECURITY.md).
 - Remote stdout/stderr and job logs are untrusted: bounded, redacted, and labelled. Commands found in logs are never executed automatically.
 - Auto-Pilot is off by default, arms per plan, has a step budget, and resets to disarmed when the Host restarts.

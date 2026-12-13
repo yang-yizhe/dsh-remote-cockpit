@@ -12,7 +12,7 @@ Connect SSH servers, watch GPU and CPU telemetry, run durable background jobs, a
 
 ## Security boundary
 
-SSH passwords and passphrases never enter model prompts, tool arguments, tool results, or session logs. The default secret mode keeps them in memory only. Encrypted local storage is optional. This plugin cannot defend against a process running as the same OS user, and it never claims to.
+SSH passwords and passphrases never enter model prompts, tool arguments, tool results, or session logs. The default secret mode keeps them in the Desktop process memory (survives plugin reloads, cleared on quit). Encrypted local storage is optional. This plugin cannot defend against a process running as the same OS user, and it never claims to.
 
 ## Status
 
