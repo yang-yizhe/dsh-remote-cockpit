@@ -224,7 +224,7 @@ export async function handleCockpitRpc(
       }
       case 'jobs.restart': {
         const active = requireRuntime(runtime)
-        const job = active.jobs.get(String(payload?.jobId ?? ''))
+        const job = await active.jobs.find(String(payload?.jobId ?? ''))
         if (job === undefined) throw new RpcError('cockpit/job-not-found', 'Unknown job')
         const server = await active.store.get(job.serverId)
         if (server === undefined) throw new RpcError('cockpit/server-not-found', 'The job server no longer exists')

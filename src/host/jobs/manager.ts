@@ -44,6 +44,11 @@ export class JobManager {
     return this.jobs.get(id)
   }
 
+  async find(id: string): Promise<JobRecord | undefined> {
+    await this.hydrate()
+    return this.jobs.get(id)
+  }
+
   async start(pool: SshPool, server: ServerRecord, command: string, cwd?: string): Promise<JobRecord> {
     await this.hydrate()
     const id = `job-${randomUUID()}`
@@ -81,7 +86,7 @@ export class JobManager {
       statusPath,
       tmuxSession: name,
       mode,
-      ...(Number.isFinite(pid) && pid > 0 ? { pid } : {}),
+      ...(Number.isInteger(pid) && pid > 0 ? { pid } : {}),
       status: 'running',
       startedAt: new Date().toISOString(),
     }

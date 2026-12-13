@@ -363,7 +363,8 @@ export function registerTools(ctx: any, runtime: CockpitRuntime): void {
     scope.on('tools/pre-execute', async (execution: any, next: () => Promise<any>) => {
       if (!writeTools.has(execution.name)) return next()
       const args = execution.arguments as any
-      const serverId = String(args?.serverId ?? runtime.jobs.get(String(args?.jobId ?? ''))?.serverId ?? '')
+      const job = typeof args?.jobId === 'string' ? await runtime.jobs.find(args.jobId) : undefined
+      const serverId = String(args?.serverId ?? job?.serverId ?? '')
       const server = await runtime.store.get(serverId)
       if (server === undefined) return next()
       if (execution.name === 'remote_job_stop') {
