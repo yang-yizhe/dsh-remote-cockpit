@@ -6,7 +6,7 @@ type Translate = (key: string) => string
 
 const grid: CSSProperties = {
   display: 'grid',
-  gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
   gap: 12,
 }
 const card: CSSProperties = {
@@ -18,8 +18,14 @@ const card: CSSProperties = {
   flexDirection: 'column',
   gap: 8,
 }
+const hero: CSSProperties = {
+  ...card,
+  minHeight: 176,
+  gap: 10,
+}
 const label: CSSProperties = { fontSize: 12, opacity: 0.65, textTransform: 'uppercase', letterSpacing: '.04em' }
 const value: CSSProperties = { fontSize: 22, fontWeight: 600, letterSpacing: '-.02em' }
+const heroValue: CSSProperties = { fontSize: 32, fontWeight: 650, letterSpacing: '-.04em', lineHeight: 1.1 }
 const bar: CSSProperties = { height: 6, borderRadius: 3, background: 'rgba(127,127,127,.18)', overflow: 'hidden' }
 const fill = (percent: number): CSSProperties => ({
   height: '100%',
@@ -40,7 +46,6 @@ const button: CSSProperties = {
   cursor: 'pointer',
   fontSize: 12,
 }
-const gpuCard: CSSProperties = { ...card, minHeight: 120 }
 
 function bytes(value: number): string {
   if (!Number.isFinite(value)) return '—'
@@ -65,38 +70,81 @@ function duration(seconds: number | undefined): string {
   return `${minutes}m`
 }
 
-function Sparkline({ points }: { points: number[] }) {
-  if (points.length < 2) {
-    return <div style={{ ...bar, height: 34, opacity: 0.5 }} />
-  }
-  const width = 240
-  const height = 34
-  const path = points
-    .map((value, index) => {
-      const x = (index / (points.length - 1)) * width
-      const y = height - (Math.max(0, Math.min(100, value)) / 100) * height
-      return `${index === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`
+function clock(iso: string | undefined): string {
+  if (iso === undefined) return ''
+  const date = new Date(iso)
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+}
+
+function UsageChart({ points, times }: { points: number[]; times: string[] }) {
+  const width = 600
+  const height = 118
+  const left = 0
+  const right = width
+  const top = 4
+  const bottom = height - 4
+  const usable = points.length >= 2 ? points.slice(-120) : []
+  const yFor = (percent: number): number => bottom - (Math.max(0, Math.min(100, percent)) / 100) * (bottom - top)
+  const path = usable
+    .map((point, index) => {
+      const x = left + (index / Math.max(1, usable.length - 1)) * (right - left)
+      return `${index === 0 ? 'M' : 'L'}${x.toFixed(1)},${yFor(point).toFixed(1)}`
     })
     .join(' ')
+  const area = usable.length === 0
+    ? ''
+    : `${path} L${right},${bottom} L${left},${bottom} Z`
+  const firstTime = clock(times[0])
+  const lastTime = clock(times[times.length - 1])
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} width="100%" height={34} preserveAspectRatio="none" aria-hidden>
-      <path d={path} fill="none" stroke="currentColor" strokeWidth={1.5} opacity={0.65} />
-    </svg>
+    <div style={{ display: 'flex', gap: 8, alignItems: 'stretch' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', fontSize: 10, opacity: 0.45, height: 118, width: 30, textAlign: 'right' }}>
+        {[100, 80, 60, 40, 20, 0].map((tick) => <span key={tick}>{tick}%</span>)}
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <svg viewBox={`0 0 ${width} ${height}`} width="100%" height={height} preserveAspectRatio="none" aria-hidden>
+          {[0, 20, 40, 60, 80, 100].map((tick) => (
+            <line key={tick} x1={0} x2={width} y1={yFor(tick)} y2={yFor(tick)} stroke="currentColor" strokeWidth={0.6} opacity={0.14} />
+          ))}
+          {usable.length >= 2 && <path d={area} fill="currentColor" opacity={0.06} />}
+          {usable.length >= 2 && <path d={path} fill="none" stroke="currentColor" strokeWidth={1.8} opacity={0.7} />}
+          {usable.length < 2 && (
+            <text x={width / 2} y={height / 2} textAnchor="middle" fill="currentColor" opacity={0.35} fontSize={12}>collecting…</text>
+          )}
+        </svg>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, opacity: 0.4 }}>
+          <span>{firstTime}</span>
+          <span>{lastTime}</span>
+        </div>
+      </div>
+    </div>
   )
 }
 
-function GpuBlock({ gpu, t }: { gpu: GpuMetric; t: Translate }) {
+function GpuHero({ gpu, history, t }: { gpu: GpuMetric; history: TelemetrySnapshot[]; t: Translate }) {
   const memoryPercent = gpu.memoryTotal > 0 ? (gpu.memoryUsed / gpu.memoryTotal) * 100 : 0
+  const points = history
+    .map((entry) => entry.gpus?.find((candidate) => candidate.index === gpu.index)?.utilization)
+    .filter((entry): entry is number => typeof entry === 'number')
   return (
-    <div style={gpuCard}>
-      <div style={label}>{`${t('gpu')} ${gpu.index} · ${gpu.name}`}</div>
-      <div style={{ ...value, ...warn(gpu.utilization) }}>{gpu.utilization}%</div>
-      <div style={bar}><div style={fill(gpu.utilization)} /></div>
-      <div style={hint}>{`${bytes(gpu.memoryUsed)} / ${bytes(gpu.memoryTotal)} (${memoryPercent.toFixed(0)}%)`}</div>
-      <div style={hint}>
-        {gpu.temperatureC === undefined ? '' : `${gpu.temperatureC}°C`}
-        {gpu.powerW === undefined ? '' : ` · ${gpu.powerW} W`}
+    <div style={hero}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+        <div>
+          <div style={label}>{`${t('gpu')} ${gpu.index} · ${gpu.name}`}</div>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
+            <div style={{ ...heroValue, ...warn(gpu.utilization) }}>{gpu.utilization}%</div>
+            <div style={hint}>
+              {gpu.temperatureC === undefined ? '' : `${gpu.temperatureC}°C`}
+              {gpu.powerW === undefined ? '' : ` · ${gpu.powerW} W`}
+              {` · ${bytes(gpu.memoryUsed)} / ${bytes(gpu.memoryTotal)} (${memoryPercent.toFixed(0)}%)`}
+            </div>
+          </div>
+        </div>
+        <div style={{ alignSelf: 'center', minWidth: 160 }}>
+          <div style={bar}><div style={fill(gpu.utilization)} /></div>
+        </div>
       </div>
+      <UsageChart points={points} times={history.map((entry) => entry.at)} />
     </div>
   )
 }
@@ -156,10 +204,11 @@ export function Monitor({
 
   const memory = snapshot?.memory
   const memoryPercent = memory === undefined || memory.total === 0 ? 0 : (memory.used / memory.total) * 100
+  const cpuPercent = snapshot?.cpuPercent
   const cpuHistory = history
     .map((entry) => entry.cpuPercent)
     .filter((entry): entry is number => typeof entry === 'number')
-  const cpuPercent = snapshot?.cpuPercent
+  const times = history.map((entry) => entry.at)
 
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -179,13 +228,28 @@ export function Monitor({
           </button>
         </div>
       </div>
-      <div style={grid}>
-        <div style={card}>
-          <div style={label}>{t('cpu')}</div>
-          <div style={{ ...value, ...(cpuPercent === undefined ? {} : warn(cpuPercent)) }}>{cpuPercent === undefined ? '—' : `${cpuPercent}%`}</div>
-          <Sparkline points={cpuHistory} />
-          <div style={hint}>{snapshot?.load === undefined ? '—' : `load ${snapshot.load.map((n) => n.toFixed(2)).join(' / ')}`}</div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={hero}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+            <div>
+              <div style={label}>{t('cpu')}</div>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
+                <div style={{ ...heroValue, ...(cpuPercent === undefined ? {} : warn(cpuPercent)) }}>{cpuPercent === undefined ? '—' : `${cpuPercent}%`}</div>
+                <div style={hint}>{snapshot?.load === undefined ? '—' : `load ${snapshot.load.map((n) => n.toFixed(2)).join(' / ')}`}</div>
+              </div>
+            </div>
+            <div style={{ alignSelf: 'center', minWidth: 160 }}>
+              <div style={bar}><div style={fill(cpuPercent ?? 0)} /></div>
+            </div>
+          </div>
+          <UsageChart points={cpuHistory} times={times} />
         </div>
+
+        {snapshot?.gpus?.map((gpu) => <GpuHero key={gpu.index} gpu={gpu} history={history} t={t} />)}
+      </div>
+
+      <div style={grid}>
         <div style={card}>
           <div style={label}>{t('memory')}</div>
           <div style={{ ...value, ...(memory === undefined ? {} : warn(memoryPercent)) }}>{memory === undefined ? '—' : `${memoryPercent.toFixed(0)}%`}</div>
@@ -216,11 +280,6 @@ export function Monitor({
           <div style={hint}>{snapshot?.os ?? '—'}</div>
         </div>
       </div>
-      {snapshot?.gpus !== undefined && snapshot.gpus.length > 0 && (
-        <div style={grid}>
-          {snapshot.gpus.map((gpu) => <GpuBlock key={gpu.index} gpu={gpu} t={t} />)}
-        </div>
-      )}
       <div style={{ fontSize: 11, opacity: 0.5 }}>{snapshot?.at === undefined ? '' : `${t('lastUpdate')}: ${snapshot.at}`}</div>
     </section>
   )

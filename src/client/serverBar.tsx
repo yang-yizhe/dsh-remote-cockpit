@@ -414,6 +414,65 @@ const dot = (state: string): CSSProperties => ({
   background: state === 'online' ? '#2da44e' : state === 'connecting' ? '#bf8700' : state === 'lost' ? '#cf222e' : 'rgba(127,127,127,.6)',
 })
 
+const barIcon: CSSProperties = {
+  width: 28,
+  height: 28,
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  border: '1px solid rgba(127,127,127,.35)',
+  borderRadius: 6,
+  background: 'transparent',
+  color: 'inherit',
+  cursor: 'pointer',
+  padding: 0,
+}
+
+function PowerIcon() {
+  return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 3v8"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>
+}
+function PlusIcon() {
+  return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
+}
+function PencilIcon() {
+  return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m4 20 4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10Z"/><path d="m14 6 4 4"/></svg>
+}
+function TrashIcon() {
+  return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11v5M14 11v5"/></svg>
+}
+
+function BarIconButton({ label, disabled, onClick, children }: {
+  label: string
+  disabled?: boolean
+  onClick: () => void
+  children: React.ReactNode
+}) {
+  const [hover, setHover] = useState(false)
+  return (
+    <span style={{ position: 'relative', display: 'inline-flex' }} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
+      <button type="button" aria-label={label} disabled={disabled} onClick={onClick} style={barIcon}>
+        {children}
+      </button>
+      {hover && !disabled && (
+        <span style={{
+          position: 'absolute',
+          top: 'calc(100% + 5px)',
+          left: 0,
+          whiteSpace: 'nowrap',
+          background: 'rgba(20,20,24,.95)',
+          color: '#fff',
+          border: '1px solid rgba(255,255,255,.15)',
+          borderRadius: 5,
+          padding: '3px 7px',
+          fontSize: 11,
+          zIndex: 50,
+          pointerEvents: 'none',
+        }}>{label}</span>
+      )}
+    </span>
+  )
+}
+
 export function ServerBar({ t, state }: { t: Translate; state: ServerState }) {
   const selected = state.selected
   const connected = selected?.connection === 'online'
@@ -435,18 +494,22 @@ export function ServerBar({ t, state }: { t: Translate; state: ServerState }) {
             </option>
           ))}
         </select>
-        <button style={button} disabled={state.busy || selected === undefined} onClick={() => selected && (connected ? state.disconnect(selected.id) : state.connect(selected.id))}>
-          {connected ? t('disconnect') : t('connect')}
-        </button>
-        <button style={button} disabled={state.busy} onClick={state.openAdd}>
-          {t('addServer')}
-        </button>
-        <button style={button} disabled={state.busy || selected === undefined} onClick={state.openEdit}>
-          {t('edit')}
-        </button>
-        <button style={button} disabled={state.busy || selected === undefined} onClick={() => selected && state.remove(selected.id)}>
-          {t('delete')}
-        </button>
+        <BarIconButton
+          label={connected ? t('disconnect') : t('connect')}
+          disabled={state.busy || selected === undefined}
+          onClick={() => { if (selected) { if (connected) void state.disconnect(selected.id); else void state.connect(selected.id) } }}
+        >
+          <PowerIcon />
+        </BarIconButton>
+        <BarIconButton label={t('addServer')} disabled={state.busy} onClick={state.openAdd}>
+          <PlusIcon />
+        </BarIconButton>
+        <BarIconButton label={t('edit')} disabled={state.busy || selected === undefined} onClick={state.openEdit}>
+          <PencilIcon />
+        </BarIconButton>
+        <BarIconButton label={t('delete')} disabled={state.busy || selected === undefined} onClick={() => { if (selected) void state.remove(selected.id) }}>
+          <TrashIcon />
+        </BarIconButton>
         {selected?.latencyMs !== undefined && <span style={{ fontSize: 12, opacity: 0.7 }}>{selected.latencyMs} ms</span>}
       </div>
 
