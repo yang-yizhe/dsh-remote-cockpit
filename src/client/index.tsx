@@ -6,6 +6,7 @@ import { JobsPanel } from './jobsPanel.tsx'
 import { PlannerPanel } from './plannerPanel.tsx'
 import { TunnelPanel } from './tunnelPanel.tsx'
 import { FilesPanel } from './filesPanel.tsx'
+import { RemoteFileTab } from './fileTab.tsx'
 import type { Call } from './serverBar.tsx'
 
 type Translate = (key: string) => string
@@ -138,6 +139,7 @@ const dictionaries = {
     tabTunnel: 'Tunnel',
     tabFiles: 'Remote files',
     filesTitle: 'Remote files',
+    fileTab: 'Remote file',
     up: 'Up',
     emptyDirectory: 'This directory is empty.',
     binaryFile: 'Binary file preview is not supported.',
@@ -282,6 +284,7 @@ const dictionaries = {
     tabTunnel: '隧道',
     tabFiles: '文件',
     filesTitle: '远端文件',
+    fileTab: '远程文件',
     up: '上一级',
     emptyDirectory: '这个目录是空的。',
     binaryFile: '暂不支持二进制文件预览。',
@@ -479,7 +482,7 @@ function EmptyState({ title, text, chipText }: { title: string; text: string; ch
 const TAB_KEY = 'cockpit.activeTab'
 const KNOWN_TABS: TabId[] = ['monitor', 'jobs', 'planner', 'files', 'tunnel']
 
-function CockpitPanel({ call, t, sessionOptions, openUrl, createSessionInWorkspace, initialTab }: { call: Call; t: Translate; sessionOptions: Array<{ id: string; title: string; cwd?: string }>; openUrl: (url: string) => Promise<void>; createSessionInWorkspace: (path: string) => Promise<string>; initialTab?: TabId }) {
+function CockpitPanel({ call, t, sessionOptions, openUrl, openRemoteFile, createSessionInWorkspace, initialTab }: { call: Call; t: Translate; sessionOptions: Array<{ id: string; title: string; cwd?: string }>; openUrl: (url: string) => Promise<void>; openRemoteFile: (serverId: string, path: string, title: string) => Promise<void>; createSessionInWorkspace: (path: string) => Promise<string>; initialTab?: TabId }) {
   const [active, setActiveState] = useState<TabId>(() => {
     try {
       if (initialTab !== undefined) return initialTab
@@ -598,6 +601,7 @@ function CockpitPanel({ call, t, sessionOptions, openUrl, createSessionInWorkspa
             serverLabel={servers.selected?.alias}
             online={servers.selected?.connection === 'online'}
             active={active === 'files'}
+            openRemoteFile={openRemoteFile}
           />
         </section>
       )}
@@ -646,6 +650,10 @@ export function apply(ctx: any): void {
     if (uiWorkspace?.connectWorkspace === undefined) throw new Error('Workspace navigation is unavailable')
     return uiWorkspace.connectWorkspace(workspace.id)
   }
+  const openRemoteFile = async (serverId: string, path: string, title: string): Promise<void> => {
+    if (sidebarRight?.openTab === undefined) throw new Error('Right Sidebar is unavailable')
+    await sidebarRight.openTab('cockpit-file', { params: { serverId, path, title } })
+  }
 
 
   const sidebarRight = ctx.sidebarRight
@@ -676,7 +684,7 @@ export function apply(ctx: any): void {
         name: 'main',
         key: 'cockpit',
         locale: NS,
-        inject: () => ({ call, t, sessionOptions: sessionOptions(), openUrl, createSessionInWorkspace }),
+        inject: () => ({ call, t, sessionOptions: sessionOptions(), openUrl, openRemoteFile, createSessionInWorkspace }),
       },
       CockpitPanel,
     ),
@@ -712,15 +720,37 @@ export function apply(ctx: any): void {
     })
   }, 'cockpit: right sidebar tab type')
 
+  ctx.effect(() => {
+    if (rightTabs?.register === undefined) return undefined
+    return rightTabs.register({
+      id: 'dsh-remote-cockpit-file',
+      kind: 'cockpit-file',
+      multiple: true,
+      title: () => t('fileTab'),
+    })
+  }, 'cockpit: remote file tab type')
+
   ctx.slots.inject('sidebar.right.pane.tab', () =>
     ctx.slots.register(
       {
         name: 'sidebar.right.pane.tab',
         key: 'dsh-remote-cockpit',
         locale: NS,
-        inject: () => ({ call, t, sessionOptions: sessionOptions(), openUrl, createSessionInWorkspace, initialTab: 'files' }),
+        inject: () => ({ call, t, sessionOptions: sessionOptions(), openUrl, openRemoteFile, createSessionInWorkspace, initialTab: 'files' }),
       },
       CockpitPanel,
+    ),
+  )
+
+  ctx.slots.inject('sidebar.right.pane.tab', () =>
+    ctx.slots.register(
+      {
+        name: 'sidebar.right.pane.tab',
+        key: 'dsh-remote-cockpit-file',
+        locale: NS,
+        inject: () => ({ call, t }),
+      },
+      RemoteFileTab,
     ),
   )
 

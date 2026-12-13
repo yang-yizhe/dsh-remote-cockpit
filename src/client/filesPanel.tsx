@@ -159,6 +159,7 @@ export function FilesPanel({
   serverLabel,
   online,
   active,
+  openRemoteFile,
 }: {
   call: Call
   t: Translate
@@ -166,6 +167,7 @@ export function FilesPanel({
   serverLabel?: string
   online: boolean
   active: boolean
+  openRemoteFile: (serverId: string, path: string, title: string) => Promise<void>
 }) {
   const [path, setPath] = useState('')
   const [entries, setEntries] = useState<Entry[]>([])
@@ -196,14 +198,19 @@ export function FilesPanel({
     if (active && online && serverId !== undefined) void load('')
   }, [active, online, serverId])
 
-  const openFile = async (target: string) => {
+  const openFile = async (item: Entry) => {
     if (serverId === undefined) return
     setBusy(true)
     setError('')
     try {
-      setFile(await call('files.read', { serverId, path: target }))
-    } catch (caught: unknown) {
-      setError(caught instanceof Error ? caught.message : String(caught))
+      await openRemoteFile(serverId, item.path, item.name)
+    } catch {
+      // If the right Sidebar is unavailable, fall back to the inline preview.
+      try {
+        setFile(await call('files.read', { serverId, path: item.path }))
+      } catch (caught: unknown) {
+        setError(caught instanceof Error ? caught.message : String(caught))
+      }
     } finally {
       setBusy(false)
     }
@@ -298,7 +305,7 @@ export function FilesPanel({
 
       <div style={list}>
         {visible.map((item) => (
-          <button key={item.path} style={entryStyle} onClick={() => void (item.directory ? load(item.path) : openFile(item.path))}>
+          <button key={item.path} style={entryStyle} onClick={() => void (item.directory ? load(item.path) : openFile(item))}>
             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
               {item.directory ? '📁 ' : '📄 '}{item.name}
             </span>
