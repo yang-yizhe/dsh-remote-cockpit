@@ -32,6 +32,10 @@ const PROBE = [
   'uname -s 2>/dev/null',
   'echo "##uptime"',
   'cat /proc/uptime 2>/dev/null',
+  'echo "##now"',
+  'date +%s 2>/dev/null',
+  'echo "##pid1start"',
+  'stat -c %Y /proc/1 2>/dev/null',
   'echo "##load"',
   'cat /proc/loadavg 2>/dev/null',
   'echo "##cpu"',
@@ -153,7 +157,12 @@ export async function collectMetrics(pool: SshPool, serverId: string): Promise<T
   const result = await pool.exec(serverId, PROBE, 12_000)
   const parsed = sections(result.stdout)
   const os = parsed.os?.[0]?.trim() || 'unknown'
-  const uptime = numbers(parsed.uptime?.[0] ?? '')[0]
+  const hostUptime = numbers(parsed.uptime?.[0] ?? '')[0]
+  const remoteNow = numbers(parsed.now?.[0] ?? '')[0]
+  const pid1Start = numbers(parsed.pid1start?.[0] ?? '')[0]
+  const uptime = remoteNow !== undefined && pid1Start !== undefined && pid1Start > 0
+    ? Math.max(0, remoteNow - pid1Start)
+    : hostUptime
   const loadValues = numbers(parsed.load?.[0] ?? '').slice(0, 3)
   const load = loadValues.length === 3 ? (loadValues as [number, number, number]) : undefined
 

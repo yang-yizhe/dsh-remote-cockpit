@@ -140,10 +140,8 @@ function GpuHero({ gpu, history, t }: { gpu: GpuMetric; history: TelemetrySnapsh
             </div>
           </div>
         </div>
-        <div style={{ alignSelf: 'center', minWidth: 160 }}>
-          <div style={bar}><div style={fill(gpu.utilization)} /></div>
-        </div>
       </div>
+      <div style={bar}><div style={fill(gpu.utilization)} /></div>
       <UsageChart points={points} times={history.map((entry) => entry.at)} />
     </div>
   )
@@ -239,10 +237,8 @@ export function Monitor({
                 <div style={hint}>{snapshot?.load === undefined ? '—' : `load ${snapshot.load.map((n) => n.toFixed(2)).join(' / ')}`}</div>
               </div>
             </div>
-            <div style={{ alignSelf: 'center', minWidth: 160 }}>
-              <div style={bar}><div style={fill(cpuPercent ?? 0)} /></div>
-            </div>
           </div>
+          <div style={bar}><div style={fill(cpuPercent ?? 0)} /></div>
           <UsageChart points={cpuHistory} times={times} />
         </div>
 
