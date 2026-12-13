@@ -7,6 +7,12 @@
 - Cockpit main panel with Monitor, Jobs, Planner, and Tunnel tabs.
 - Step 0 probes: SSH password auth, RPC round trip, browser tab, Session prompt, AES-256-GCM vault.
 
+## 0.1.0-rc.2
+
+- Hydrate persisted jobs before logs/status/stop/restart lookups.
+- Reject non-integer remote PIDs.
+- Keep release metadata and tarball in sync after the security hardening pass.
+
 ## 0.1.0-rc.1
 
 - SSH server registry with paste parsing, password/key/jump-host pool, TOFU host keys.

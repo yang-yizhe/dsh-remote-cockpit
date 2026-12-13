@@ -1,6 +1,6 @@
 # Release checklist
 
-> Current target: `0.1.0-rc.1`. A stable release requires every gate below.
+> Current target: `0.1.0-rc.2`. A stable release requires every gate below.
 
 ## Automated gates (passing)
 
@@ -45,7 +45,7 @@ These require a real machine or a real DSH conversation:
 ## Repository
 
 - GitHub: https://github.com/yang-yizhe/dsh-remote-cockpit (public, CI green)
-- Release: https://github.com/yang-yizhe/dsh-remote-cockpit/releases/tag/v0.1.0-rc.1 (pre-release, tarball asset attached)
+- Release: https://github.com/yang-yizhe/dsh-remote-cockpit/releases/tag/v0.1.0-rc.2 (pre-release, tarball asset attached)
 - CI and release workflows are green; npm publish is skipped until an npm login or `NPM_TOKEN` is configured.
 
 ## Publishing
@@ -54,7 +54,7 @@ These require a real machine or a real DSH conversation:
 pnpm check
 npm pack --dry-run
 npm publish --access public --provenance --tag next
-git tag v0.1.0-rc.1
+git tag v0.1.0-rc.2
 git push origin main --tags
 ```
 
