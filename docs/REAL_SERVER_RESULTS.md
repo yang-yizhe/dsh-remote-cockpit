@@ -15,6 +15,7 @@ GPU：NVIDIA GeForce RTX 3080 Ti 12 GiB，驱动 580.105.08
 | `remote_exec` | `uname -a` + `nvidia-smi` 成功，exitCode 0；GPU 12 GiB 与遥测一致 |
 | 后台任务 | `remote_job_start` → running → logs 4 条 tick → status completed，exitCode 0，约 6.1 s |
 | 高延迟轮询保护 | 客户端 metrics 轮询增加 in-flight 保护，避免 2.5 s 间隔叠加 10 s 请求 |
+| 真实 HTTP 端口 | test1 的 conda python 在 127.0.0.1:8000 启动 `http.server`，远端 `curl` 返回 200 |
 
 ## 待完成
 
