@@ -47,6 +47,12 @@ From npm (after the RC is published):
 dsh plugin --profile desktop add dsh-remote-cockpit
 ```
 
+From GitHub:
+
+```sh
+dsh plugin --profile desktop add git+https://github.com/yang-yizhe/dsh-remote-cockpit.git
+```
+
 From a local checkout:
 
 ```sh

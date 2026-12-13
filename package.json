@@ -68,5 +68,13 @@
     "gpu-monitoring",
     "ai-agent",
     "jupyter"
-  ]
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yang-yizhe/dsh-remote-cockpit.git"
+  },
+  "homepage": "https://github.com/yang-yizhe/dsh-remote-cockpit#readme",
+  "bugs": {
+    "url": "https://github.com/yang-yizhe/dsh-remote-cockpit/issues"
+  }
 }

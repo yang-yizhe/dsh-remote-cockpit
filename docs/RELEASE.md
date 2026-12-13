@@ -42,6 +42,11 @@ These require a real machine or a real DSH conversation:
 4. Confirm the npm name is available and `engines.dsh` matches the tested DSH.
 5. Create the Git tag; the release workflow publishes with provenance.
 
+## Repository
+
+- GitHub: https://github.com/yang-yizhe/dsh-remote-cockpit (public)
+- npm publish is still pending an npm login or `NPM_TOKEN`.
+
 ## Publishing
 
 ```sh
