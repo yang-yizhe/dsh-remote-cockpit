@@ -37,6 +37,14 @@ const button: CSSProperties = {
   cursor: 'pointer',
   fontSize: 12,
 }
+const input: CSSProperties = {
+  border: '1px solid rgba(127,127,127,.35)',
+  borderRadius: 6,
+  background: 'transparent',
+  color: 'inherit',
+  padding: '5px 8px',
+  fontSize: 12,
+}
 const mono: CSSProperties = { fontFamily: 'ui-monospace, monospace', fontSize: 11, opacity: 0.7 }
 
 export function TunnelPanel({
@@ -58,6 +66,7 @@ export function TunnelPanel({
   const [tunnels, setTunnels] = useState<Tunnel[]>([])
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
+  const [manualPort, setManualPort] = useState('')
 
   const refresh = async () => {
     try {
@@ -90,6 +99,26 @@ export function TunnelPanel({
     }
   }
 
+  const openPort = async () => {
+    if (serverId === undefined) return
+    const port = Number(manualPort)
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      setNotice(t('invalidPort'))
+      return
+    }
+    setBusy(true)
+    setNotice('')
+    try {
+      const tunnel = await call('tunnels.open', { serverId, remotePort: port })
+      await refresh()
+      await openUrl(tunnel.url)
+    } catch (error: unknown) {
+      setNotice(error instanceof Error ? error.message : String(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const open = async (service: Service) => {
     if (serverId === undefined) return
     setBusy(true)
@@ -112,6 +141,18 @@ export function TunnelPanel({
         <button style={button} disabled={busy || !online || serverId === undefined} onClick={() => void discover()}>{t('discover')}</button>
         {!online && <span style={{ fontSize: 11, opacity: 0.7 }}>{t('connectFirst')}</span>}
         {notice.length > 0 && <span style={{ fontSize: 11, opacity: 0.75 }}>{notice}</span>}
+      </div>
+      <div style={row}>
+        <input
+          style={{ ...input, width: 110 }}
+          type="number"
+          min={1}
+          max={65535}
+          placeholder={t('manualPort')}
+          value={manualPort}
+          onChange={(event) => setManualPort(event.target.value)}
+        />
+        <button style={button} disabled={busy || !online || serverId === undefined} onClick={() => void openPort()}>{t('openPort')}</button>
       </div>
 
       {services.length === 0 && online && (
