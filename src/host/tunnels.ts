@@ -115,7 +115,7 @@ export async function discoverServices(pool: SshPool, serverId: string): Promise
   const command = [
     '(ss -ltnp 2>/dev/null || netstat -ltnp 2>/dev/null || lsof -iTCP -sTCP:LISTEN -P -n 2>/dev/null) | head -n 160',
     'echo "##jupyter"',
-    'jupyter server list 2>/dev/null',
+    'JUPYTER_BIN="$(command -v jupyter 2>/dev/null || true)"; if [ -z "$JUPYTER_BIN" ]; then for c in /root/miniconda3/bin/jupyter /opt/conda/bin/jupyter /usr/local/bin/jupyter; do if [ -x "$c" ]; then JUPYTER_BIN="$c"; break; fi; done; fi; if [ -n "$JUPYTER_BIN" ]; then "$JUPYTER_BIN" server list 2>/dev/null; fi',
   ].join('; ')
   const result = await pool.exec(serverId, command, 20_000)
   const [portsPart, jupyterPart = ''] = result.stdout.split('##jupyter')
