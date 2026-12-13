@@ -70,9 +70,18 @@ function open(passphrase: string, bytes: Buffer): VaultState {
  * vault encrypts them with a user passphrase; credentials reuses DSH's local
  * credential file (readable by the same OS user, labelled accordingly).
  */
+const MEMORY_KEY = Symbol.for('dsh-remote-cockpit.process-memory-secrets')
+
+/** Process-scoped cache: plugin reloads keep secrets, quitting DSH clears them. */
+function processMemory(): Map<string, SecretBundle> {
+  const carrier = globalThis as typeof globalThis & { [MEMORY_KEY]?: Map<string, SecretBundle> }
+  carrier[MEMORY_KEY] ??= new Map()
+  return carrier[MEMORY_KEY]
+}
+
 export class SecretStore {
   private modeValue: SecretMode = 'memory'
-  private readonly memory = new Map<string, SecretBundle>()
+  private readonly memory = processMemory()
   private vault: VaultState | undefined
 
   constructor(private readonly ctx: any) {}
@@ -189,7 +198,8 @@ export class SecretStore {
   }
 
   dispose(): void {
-    this.memory.clear()
+    // Keep the process-scoped memory cache across plugin reloads. Quitting the
+    // DSH process is what clears it; vault/credentials modes persist separately.
     this.vault = undefined
   }
 

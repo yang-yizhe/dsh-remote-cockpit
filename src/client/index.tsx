@@ -125,7 +125,7 @@ const dictionaries = {
     apply: 'Apply',
     lockVault: 'Lock vault',
     audit: 'Audit',
-    memoryNote: 'Default: secrets live in Host memory only and disappear on restart.',
+    memoryNote: 'Default: secrets live in this Desktop process. Plugin reloads keep them; quitting DSH clears them.',
     vaultLockedNote: 'Vault is locked; unlock with the passphrase to connect with saved secrets.',
     vaultUnlockedNote: 'Vault is unlocked; secrets are AES-256-GCM encrypted at rest.',
     credentialsNote: 'Convenience mode: the DSH credential file is readable by the same OS user.',
