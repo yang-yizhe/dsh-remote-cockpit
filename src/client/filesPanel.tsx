@@ -85,6 +85,67 @@ const search: CSSProperties = {
   width: 150,
 }
 
+
+const iconSvg = { width: 16, height: 16, display: 'block' } as const
+
+function RefreshIcon() {
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={iconSvg} aria-hidden><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+}
+
+function FolderPlusIcon() {
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={iconSvg} aria-hidden><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M12 11v6M9 14h6"/></svg>
+}
+
+function UploadIcon() {
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={iconSvg} aria-hidden><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 20h14"/></svg>
+}
+
+function SearchIcon() {
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={iconSvg} aria-hidden><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+}
+
+function IconButton({ label, disabled, onClick, children }: {
+  label: string
+  disabled?: boolean
+  onClick: () => void
+  children: React.ReactNode
+}) {
+  const [hover, setHover] = useState(false)
+  return (
+    <span
+      style={{ position: 'relative', display: 'inline-flex' }}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+    >
+      <button
+        type="button"
+        aria-label={label}
+        disabled={disabled}
+        onClick={onClick}
+        style={{ ...iconButton, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+      >
+        {children}
+      </button>
+      {hover && !disabled && (
+        <span style={{
+          position: 'absolute',
+          top: 'calc(100% + 5px)',
+          left: 0,
+          whiteSpace: 'nowrap',
+          background: 'rgba(20,20,24,.95)',
+          color: '#fff',
+          border: '1px solid rgba(255,255,255,.15)',
+          borderRadius: 5,
+          padding: '3px 7px',
+          fontSize: 11,
+          zIndex: 50,
+          pointerEvents: 'none',
+        }}>{label}</span>
+      )}
+    </span>
+  )
+}
+
 function sizeText(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KiB`
@@ -200,9 +261,9 @@ export function FilesPanel({
       </div>
 
       <div style={row}>
-        <button style={iconButton} title={t('refresh')} aria-label={t('refresh')} disabled={busy || !online} onClick={() => void load(path)}>↻</button>
-        <button style={iconButton} title={t('newFolder')} aria-label={t('newFolder')} disabled={busy || !online} onClick={() => void newFolder()}>🗀+</button>
-        <button style={iconButton} title={t('upload')} aria-label={t('upload')} disabled={busy || !online} onClick={() => uploadRef.current?.click()}>⇧</button>
+        <IconButton label={t('refresh')} disabled={busy || !online} onClick={() => void load(path)}><RefreshIcon /></IconButton>
+        <IconButton label={t('newFolder')} disabled={busy || !online} onClick={() => void newFolder()}><FolderPlusIcon /></IconButton>
+        <IconButton label={t('upload')} disabled={busy || !online} onClick={() => uploadRef.current?.click()}><UploadIcon /></IconButton>
         <input
           ref={uploadRef}
           type="file"
@@ -212,7 +273,7 @@ export function FilesPanel({
             if (chosen !== undefined) void upload(chosen)
           }}
         />
-        <button style={iconButton} title={t('filter')} aria-label={t('filter')} disabled={!online} onClick={() => setShowFilter((value) => !value)}>⌕</button>
+        <IconButton label={t('filter')} disabled={!online} onClick={() => setShowFilter((value) => !value)}><SearchIcon /></IconButton>
         {showFilter && (
           <input style={search} autoFocus placeholder={t('filter')} value={filter} onChange={(event) => setFilter(event.target.value)} />
         )}

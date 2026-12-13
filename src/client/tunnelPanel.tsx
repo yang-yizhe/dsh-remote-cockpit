@@ -67,6 +67,7 @@ export function TunnelPanel({
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const [manualPort, setManualPort] = useState('')
+  const [previewUrl, setPreviewUrl] = useState('')
 
   const openInBrowser = async (url: string) => {
     try {
@@ -118,6 +119,7 @@ export function TunnelPanel({
     setNotice('')
     try {
       const tunnel = await call('tunnels.open', { serverId, remotePort: port })
+      setPreviewUrl(tunnel.url)
       await refresh()
       await openInBrowser(tunnel.url)
     } catch (error: unknown) {
@@ -134,6 +136,7 @@ export function TunnelPanel({
       const tunnel = await call('tunnels.open', { serverId, remotePort: service.port })
       await refresh()
       const url = service.token === undefined ? tunnel.url : `${tunnel.url}?token=${encodeURIComponent(service.token)}`
+      setPreviewUrl(url)
       await openInBrowser(url)
     } catch (error: unknown) {
       setNotice(error instanceof Error ? error.message : String(error))
@@ -179,6 +182,18 @@ export function TunnelPanel({
           </div>
         </div>
       ))}
+
+      {previewUrl.length > 0 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+          <div style={{ fontSize: 11, opacity: 0.6 }}>{t('inlinePreview')}</div>
+          <iframe
+            title={t('inlinePreview')}
+            src={previewUrl}
+            style={{ width: '100%', height: 340, border: '1px solid rgba(127,127,127,.3)', borderRadius: 8, background: '#fff' }}
+            sandbox="allow-scripts allow-forms allow-same-origin allow-popups"
+          />
+        </div>
+      )}
 
       {tunnels.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
