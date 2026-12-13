@@ -22,7 +22,7 @@ Remote workflows are split across an SSH terminal, a GPU monitor, a job runner, 
 
 ## Status
 
-`0.1.0-rc.2` is a **GitHub pre-release** (https://github.com/yang-yizhe/dsh-remote-cockpit/releases/tag/v0.1.0-rc.2), not a verified production release. npm publish is still pending an npm login or `NPM_TOKEN`. Implemented and unit-tested:
+`0.1.0-rc.2` is a **GitHub pre-release** (https://github.com/yang-yizhe/dsh-remote-cockpit/releases/tag/v0.1.0-rc.2), not a verified production release. npm: `dsh-remote-cockpit@0.1.0-rc.4` (tag `next`). Implemented and unit-tested:
 
 - SSH server registry, pasted-command parser, password/key/jump-host pool, TOFU host keys.
 - Memory / encrypted-vault / DSH-credentials secret modes; redaction; read-only / safe-guard / YOLO modes; audit log.

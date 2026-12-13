@@ -7,6 +7,13 @@
 - Cockpit main panel with Monitor, Jobs, Planner, and Tunnel tabs.
 - Step 0 probes: SSH password auth, RPC round trip, browser tab, Session prompt, AES-256-GCM vault.
 
+## 0.1.0-rc.4
+
+- Open a tunnel to a manually entered port when discovery tools are absent.
+- Avoid overlapping telemetry polls on high-latency links.
+- Auto-open the edit form when a memory-only password was cleared by a restart.
+- Record the first real-server acceptance results (AutoDL RTX 3080 Ti).
+
 ## 0.1.0-rc.3
 
 - Fix memory telemetry: `available` now comes from `free`'s available column, not the free column.
