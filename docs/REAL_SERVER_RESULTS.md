@@ -19,6 +19,9 @@ GPU：NVIDIA GeForce RTX 3080 Ti 12 GiB，驱动 580.105.08
 | native 审批 | 用户在新会话验证：safe-guard 下 `rm -rf` 弹窗正常，拒绝/允许均生效 |
 | JupyterLab | test1 已运行 JupyterLab 4.4.5 于 8888；右侧 browser tab 已实际打开 JupyterLab 界面（2026-12-14 用户确认） |
 | 保存并连接 | 保存后自动关闭表单并后台连接；用户已验证 |
+| 远程文件编辑 | 右侧文件 Tab 编辑 → 保存 → 重新打开内容仍在；用户验证通过 |
+| 容器运行时间 | `/proc/uptime` 是宿主机 291 天；改用 `/proc/1` 启动时间后 test1 显示约 2.3 小时 |
+| npm/GitHub | `0.1.0-rc.6` 已发布到 npm（latest/next）与 GitHub Pre-release，干净 profile 安装验证通过 |
 
 ## 待完成
 
