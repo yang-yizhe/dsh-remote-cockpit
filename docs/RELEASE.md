@@ -45,7 +45,7 @@ These require a real machine or a real DSH conversation:
 ## Repository
 
 - GitHub: https://github.com/yang-yizhe/dsh-remote-cockpit (public, CI green)
-- Release: https://github.com/yang-yizhe/dsh-remote-cockpit/releases/tag/v0.1.0-rc.1 (pre-release)
+- Release: https://github.com/yang-yizhe/dsh-remote-cockpit/releases/tag/v0.1.0-rc.1 (pre-release, tarball asset attached)
 - CI and release workflows are green; npm publish is skipped until an npm login or `NPM_TOKEN` is configured.
 
 ## Publishing

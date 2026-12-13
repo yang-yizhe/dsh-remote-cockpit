@@ -49,6 +49,13 @@ From npm (after the RC is published):
 dsh plugin --profile desktop add dsh-remote-cockpit
 ```
 
+From the pre-release tarball:
+
+```sh
+curl -L -o dsh-remote-cockpit.tgz https://github.com/yang-yizhe/dsh-remote-cockpit/releases/download/v0.1.0-rc.1/dsh-remote-cockpit-0.1.0-rc.1.tgz
+dsh plugin --profile desktop add file:$PWD/dsh-remote-cockpit.tgz
+```
+
 From GitHub:
 
 ```sh

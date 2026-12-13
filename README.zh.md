@@ -35,6 +35,13 @@ DeepSeek Harness（DSH）的远程算力驾驶舱：连接 SSH 服务器、查�
 dsh plugin --profile desktop add dsh-remote-cockpit
 ```
 
+从 Pre-release tarball 安装：
+
+```sh
+curl -L -o dsh-remote-cockpit.tgz https://github.com/yang-yizhe/dsh-remote-cockpit/releases/download/v0.1.0-rc.1/dsh-remote-cockpit-0.1.0-rc.1.tgz
+dsh plugin --profile desktop add file:$PWD/dsh-remote-cockpit.tgz
+```
+
 从 GitHub 安装：
 
 ```sh
