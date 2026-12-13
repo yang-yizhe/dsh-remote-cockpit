@@ -389,7 +389,7 @@ const button: CSSProperties = {
   cursor: 'pointer',
   fontSize: 13,
 }
-const field: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 3, fontSize: 12, minWidth: 150, flex: '1 1 150px' }
+const field: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 3, fontSize: 12, minWidth: 0 }
 const input: CSSProperties = {
   padding: '6px 8px',
   borderRadius: 6,
@@ -398,7 +398,7 @@ const input: CSSProperties = {
   color: 'inherit',
   fontSize: 13,
 }
-const formGrid: CSSProperties = { display: 'flex', gap: 8, flexWrap: 'wrap' }
+const formGrid: CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8, alignItems: 'start' }
 const banner: CSSProperties = {
   border: '1px solid rgba(191,135,0,.5)',
   background: 'rgba(191,135,0,.08)',
@@ -470,7 +470,8 @@ export function ServerBar({ t, state }: { t: Translate; state: ServerState }) {
       {state.notice.length > 0 && <div style={{ fontSize: 12, opacity: 0.8 }}>{state.notice}</div>}
 
       {state.form !== undefined && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 760 }}>
+          <div style={{ fontSize: 11, opacity: 0.55, textTransform: 'uppercase', letterSpacing: 0.4 }}>{t('connection')}</div>
           <div style={formGrid}>
             <label style={field}>
               {t('alias')}
@@ -494,6 +495,7 @@ export function ServerBar({ t, state }: { t: Translate; state: ServerState }) {
             </label>
           </div>
 
+          <div style={{ fontSize: 11, opacity: 0.55, textTransform: 'uppercase', letterSpacing: 0.4 }}>{t('securityMode')} / {t('password')}</div>
           <div style={row}>
             <label style={field}>
               {t('securityMode')}
@@ -536,10 +538,12 @@ export function ServerBar({ t, state }: { t: Translate; state: ServerState }) {
             </div>
           )}
 
-          <label style={{ ...field, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <input type="checkbox" checked={state.form.jumpEnabled} onChange={(event) => state.setForm({ jumpEnabled: event.target.checked })} />
-            {t('jumpHost')}
-          </label>
+          <div style={{ borderTop: '1px solid rgba(127,127,127,.18)', paddingTop: 8, marginTop: 2 }}>
+            <label style={{ ...field, flexDirection: 'row', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+              <input type="checkbox" checked={state.form.jumpEnabled} onChange={(event) => state.setForm({ jumpEnabled: event.target.checked })} />
+              {t('jumpHost')}
+            </label>
+          </div>
           {state.form.jumpEnabled && (
             <div style={formGrid}>
               <label style={field}>

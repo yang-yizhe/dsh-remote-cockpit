@@ -55,6 +55,7 @@ const dictionaries = {
     chooseServer: 'Choose a server',
     chooseSession: 'Target session',
     chooseWorkspace: 'Workspace',
+    connection: 'Connection',
     createPlan: 'Create plan',
     confirmSend: 'Confirm and send',
     runStep: 'Run step',
@@ -183,6 +184,7 @@ const dictionaries = {
     chooseServer: '选择服务器',
     chooseSession: '目标会话',
     chooseWorkspace: '工作区',
+    connection: '连接',
     createPlan: '创建计划',
     confirmSend: '确认并发送',
     runStep: '运行步骤',
@@ -447,7 +449,7 @@ function EmptyState({ title, text, chipText }: { title: string; text: string; ch
 const TAB_KEY = 'cockpit.activeTab'
 const KNOWN_TABS: TabId[] = ['monitor', 'jobs', 'planner', 'files', 'tunnel']
 
-function CockpitPanel({ call, t, sessionOptions, openUrl, onNewSession, initialTab }: { call: Call; t: Translate; sessionOptions: Array<{ id: string; title: string; cwd?: string }>; openUrl: (url: string) => Promise<void>; onNewSession: () => void; initialTab?: TabId }) {
+function CockpitPanel({ call, t, sessionOptions, openUrl, createSessionInWorkspace, initialTab }: { call: Call; t: Translate; sessionOptions: Array<{ id: string; title: string; cwd?: string }>; openUrl: (url: string) => Promise<void>; createSessionInWorkspace: (path: string) => Promise<string>; initialTab?: TabId }) {
   const [active, setActiveState] = useState<TabId>(() => {
     try {
       if (initialTab !== undefined) return initialTab
@@ -552,7 +554,7 @@ function CockpitPanel({ call, t, sessionOptions, openUrl, onNewSession, initialT
             serverId={servers.selectedId}
             active={active === 'planner'}
             sessionOptions={sessionOptions}
-            onNewSession={onNewSession}
+            createSessionInWorkspace={createSessionInWorkspace}
           />
         </section>
       )}
@@ -609,8 +611,10 @@ export function apply(ctx: any): void {
       }))
   }
   const uiWorkspace = ctx.get('uiWorkspace')
-  const onNewSession = () => {
-    void uiWorkspace?.startSession?.()
+  const createSessionInWorkspace = async (path: string): Promise<string> => {
+    const workspace = await call('workspaces.resolve', { path })
+    if (uiWorkspace?.connectWorkspace === undefined) throw new Error('Workspace navigation is unavailable')
+    return uiWorkspace.connectWorkspace(workspace.id)
   }
 
 
@@ -642,7 +646,7 @@ export function apply(ctx: any): void {
         name: 'main',
         key: 'cockpit',
         locale: NS,
-        inject: () => ({ call, t, sessionOptions: sessionOptions(), openUrl, onNewSession }),
+        inject: () => ({ call, t, sessionOptions: sessionOptions(), openUrl, createSessionInWorkspace }),
       },
       CockpitPanel,
     ),
@@ -684,7 +688,7 @@ export function apply(ctx: any): void {
         name: 'sidebar.right.pane.tab',
         key: 'dsh-remote-cockpit',
         locale: NS,
-        inject: () => ({ call, t, sessionOptions: sessionOptions(), openUrl, onNewSession, initialTab: 'files' }),
+        inject: () => ({ call, t, sessionOptions: sessionOptions(), openUrl, createSessionInWorkspace, initialTab: 'files' }),
       },
       CockpitPanel,
     ),

@@ -56,14 +56,14 @@ export function PlannerPanel({
   serverId,
   active,
   sessionOptions,
-  onNewSession,
+  createSessionInWorkspace,
 }: {
   call: Call
   t: Translate
   serverId: string | undefined
   active: boolean
   sessionOptions: Array<{ id: string; title: string; cwd?: string }>
-  onNewSession: () => void
+  createSessionInWorkspace: (path: string) => Promise<string>
 }) {
   const [plans, setPlans] = useState<Plan[]>([])
   const [selected, setSelected] = useState<string | undefined>(undefined)
@@ -111,7 +111,9 @@ export function PlannerPanel({
 
   useEffect(() => {
     if (workspaceSessions.length === 0) return
-    if (!workspaceSessions.some((session) => session.id === sessionId)) setSessionId(workspaceSessions[0]!.id)
+    if (sessionId !== '__new__' && !workspaceSessions.some((session) => session.id === sessionId)) {
+      setSessionId(workspaceSessions[0]!.id)
+    }
   }, [workspace, sessionId, workspaceSessions.length])
 
   const plan = plans.find((candidate) => candidate.id === selected)
@@ -124,7 +126,16 @@ export function PlannerPanel({
     if (newName.trim().length === 0 || serverId === undefined) return
     setBusy(true)
     try {
-      const result = await call('plans.create', { name: newName, serverId, sessionId })
+      let targetSessionId = sessionId
+      if (targetSessionId === '__new__') {
+        if (workspace.length === 0) {
+          setNotice(t('chooseWorkspace'))
+          return
+        }
+        targetSessionId = await createSessionInWorkspace(workspace)
+        setSessionId(targetSessionId)
+      }
+      const result = await call('plans.create', { name: newName, serverId, sessionId: targetSessionId })
       setNewName('')
       setSelected(result.plan.id)
       await refresh()
@@ -192,9 +203,9 @@ export function PlannerPanel({
         </select>
         <select style={input} value={sessionId} onChange={(event) => setSessionId(event.target.value)}>
           <option value="">{t('chooseSession')}</option>
+          <option value="__new__">＋ {t('newSession')}</option>
           {workspaceSessions.map((session) => <option key={session.id} value={session.id}>{session.title}</option>)}
         </select>
-        <button style={button} disabled={busy} onClick={onNewSession}>{t('newSession')}</button>
         <button style={button} disabled={busy || newName.trim().length === 0 || serverId === undefined} onClick={() => void createPlan()}>
           {t('createPlan')}
         </button>

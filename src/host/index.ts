@@ -282,6 +282,16 @@ export async function handleCockpitRpc(
             typeof payload?.exitCode === 'number' ? payload.exitCode : undefined,
           ),
         })
+      case 'workspaces.resolve': {
+        const registry = ctx.get('workspaceRegistry')
+        if (registry?.resolveByPath === undefined) {
+          throw new RpcError('cockpit/workspaces-unavailable', 'Workspace registry is unavailable')
+        }
+        const path = String(payload?.path ?? '')
+        const workspace = await registry.resolveByPath(path)
+        if (workspace === undefined) throw new RpcError('cockpit/workspace-not-found', `Unknown workspace path ${path}`)
+        return ok({ id: workspace.id, path: workspace.path, title: workspace.title ?? workspace.path })
+      }
       case 'files.list': {
         const active = requireRuntime(runtime)
         const id = String(payload?.serverId ?? '')
