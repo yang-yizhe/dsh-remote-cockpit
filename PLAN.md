@@ -50,7 +50,7 @@
 | 步骤 8 | 定时、依赖与资源条件触发 | 已完成（核心/单测；真实定时/GPU/重启对账列为发布前门禁） |
 | 步骤 9 | 端口隧道与 Web 服务面板 | 已完成（核心/单测；真实 Jupyter/Web 嵌入列为发布前门禁） |
 | 步骤 10 | 受控 Auto-Pilot 与 AI 辅助规划 | 已完成（核心/单测；live 解锁与 pause/kill 实操列为发布前门禁） |
-| 步骤 11 | 质量收口、开源发布与生态运营 | GitHub 已公开发布（CI 绿）；npm 与实机门禁待完成 |
+| 步骤 11 | 质量收口、开源发布与生态运营 | GitHub 已发布 Pre-release（CI/Release 绿）；npm 与实机门禁待完成 |
 
 ### 0.4 不能做的事（范围控制）
 
@@ -946,7 +946,7 @@ export interface PlanStep {
 
 ### 步骤 11：质量收口、开源发布与生态运营
 
-**状态**：GitHub 已公开发布（https://github.com/yang-yizhe/dsh-remote-cockpit，CI 绿，commit f01597a，本地 tag v0.1.0-rc.1）。npm publish 仍缺 npm 登录/NPM_TOKEN；真实服务器/GPU/审批等人工门禁仍未过。
+**状态**：GitHub 已发布 Public Pre-release（https://github.com/yang-yizhe/dsh-remote-cockpit/releases/tag/v0.1.0-rc.1，CI 与 Release workflow 均绿）。npm publish 仍缺 npm 登录/NPM_TOKEN；真实服务器/GPU/审批等人工门禁仍未过。
 **目标**：把项目做成可被陌生人安装、审计、贡献的开源项目，而不是“作者机器上能跑”。
 
 **前置**：步骤 10（或 v0.2 发布时先做 11 的 1–6 项）。

@@ -6,6 +6,7 @@ Remote compute cockpit for DeepSeek Harness (DSH): connect SSH servers, watch GP
 
 ![Status](https://img.shields.io/badge/status-0.1.0--rc.1-orange)
 [![CI](https://github.com/yang-yizhe/dsh-remote-cockpit/actions/workflows/ci.yml/badge.svg)](https://github.com/yang-yizhe/dsh-remote-cockpit/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/yang-yizhe/dsh-remote-cockpit?include_prereleases)](https://github.com/yang-yizhe/dsh-remote-cockpit/releases)
 ![DSH](https://img.shields.io/badge/DSH-0.3.0--rc.1-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
@@ -21,7 +22,7 @@ Remote workflows are split across an SSH terminal, a GPU monitor, a job runner, 
 
 ## Status
 
-`0.1.0-rc.1` is a **release candidate**, not a verified production release. Implemented and unit-tested:
+`0.1.0-rc.1` is a **GitHub pre-release** (https://github.com/yang-yizhe/dsh-remote-cockpit/releases/tag/v0.1.0-rc.1), not a verified production release. npm publish is still pending an npm login or `NPM_TOKEN`. Implemented and unit-tested:
 
 - SSH server registry, pasted-command parser, password/key/jump-host pool, TOFU host keys.
 - Memory / encrypted-vault / DSH-credentials secret modes; redaction; read-only / safe-guard / YOLO modes; audit log.

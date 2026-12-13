@@ -45,8 +45,8 @@ These require a real machine or a real DSH conversation:
 ## Repository
 
 - GitHub: https://github.com/yang-yizhe/dsh-remote-cockpit (public, CI green)
-- Commit/tag: `f01597a` / local tag `v0.1.0-rc.1`
-- npm publish is still pending an npm login or `NPM_TOKEN`.
+- Release: https://github.com/yang-yizhe/dsh-remote-cockpit/releases/tag/v0.1.0-rc.1 (pre-release)
+- CI and release workflows are green; npm publish is skipped until an npm login or `NPM_TOKEN` is configured.
 
 ## Publishing
 
