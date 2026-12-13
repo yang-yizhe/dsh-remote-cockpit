@@ -69,6 +69,7 @@ export function TunnelPanel({
   const [busy, setBusy] = useState(false)
   const [manualPort, setManualPort] = useState('')
   const [previewUrl, setPreviewUrl] = useState('')
+  const [tunnelUrls, setTunnelUrls] = useState<Record<string, string>>({})
   const [reversePort, setReversePort] = useState('')
   const [localHost, setLocalHost] = useState('127.0.0.1')
   const [localPort, setLocalPort] = useState('')
@@ -166,9 +167,18 @@ export function TunnelPanel({
     setNotice('')
     try {
       const tunnel = await call('tunnels.open', { serverId, remotePort: port })
-      setPreviewUrl(tunnel.url)
+      let url = tunnel.url
+      try {
+        const discovered = await call('tunnels.discover', { serverId })
+        const match = (discovered?.services ?? []).find((item: Service) => item.port === port)
+        if (match !== undefined) url = serviceUrl(tunnel, match)
+      } catch {
+        // Discovery is best-effort; manual ports still open at the tunnel root.
+      }
+      setTunnelUrls((current) => ({ ...current, [tunnel.id]: url }))
+      setPreviewUrl(url)
       await refresh()
-      await openInBrowser(tunnel.url)
+      await openInBrowser(url)
     } catch (error: unknown) {
       setNotice(error instanceof Error ? error.message : String(error))
     } finally {
@@ -183,6 +193,7 @@ export function TunnelPanel({
       const tunnel = await call('tunnels.open', { serverId, remotePort: service.port })
       await refresh()
       const url = serviceUrl(tunnel, service)
+      setTunnelUrls((current) => ({ ...current, [tunnel.id]: url }))
       setPreviewUrl(url)
       await openInBrowser(url)
     } catch (error: unknown) {
@@ -265,8 +276,8 @@ export function TunnelPanel({
           {tunnels.map((tunnel) => (
             <div style={row} key={tunnel.id}>
               <span style={mono}>:{tunnel.remotePort} → 127.0.0.1:{tunnel.localPort}</span>
-              <button style={{ ...button, ...mono }} onClick={() => void openInBrowser(tunnel.url)}>{tunnel.url}</button>
-              <button style={button} onClick={() => void openInBrowser(tunnel.url)}>{t('openService')}</button>
+              <button style={{ ...button, ...mono }} onClick={() => void openInBrowser(tunnelUrls[tunnel.id] ?? tunnel.url)}>{tunnelUrls[tunnel.id] ?? tunnel.url}</button>
+              <button style={button} onClick={() => void openInBrowser(tunnelUrls[tunnel.id] ?? tunnel.url)}>{t('openService')}</button>
               <button style={button} onClick={() => void call('tunnels.close', { tunnelId: tunnel.id }).then(refresh)}>{t('closeTunnel')}</button>
             </div>
           ))}
