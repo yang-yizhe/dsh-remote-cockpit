@@ -21,7 +21,7 @@ These require a real machine or a real DSH conversation:
 - [ ] jump host against a real bastion
 - [ ] 5 servers online, switching without blocking
 - [ ] network interruption recovers `lost → online`
-- [ ] native approval composer for `rm -rf` on safe-guard
+- [x] native approval composer for `rm -rf` on safe-guard (user verified in a new session, 2026-12-13)
 - [ ] credentials mode writes/reads `~/.dsh/.credentials.yaml`
 - [ ] vault auto-lock (currently only manual lock)
 - [x] real NVIDIA single-GPU telemetry (RTX 3080 Ti); multi-GPU/no-GPU still untested
