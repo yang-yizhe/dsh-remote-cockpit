@@ -363,7 +363,20 @@ export async function handleCockpitRpc(
         if (active.pool.status(id).connection !== 'online') {
           throw new RpcError('cockpit/not-connected', 'Connect the server before opening a tunnel')
         }
-        return ok(await active.tunnels.open(id, Number(payload?.remotePort), String(payload?.remoteHost ?? '127.0.0.1')))
+        const tunnel = await active.tunnels.open(id, Number(payload?.remotePort), String(payload?.remoteHost ?? '127.0.0.1'))
+        let url = tunnel.url
+        try {
+          const services = await discoverServices(active.pool, id)
+          const match = services.find((service) => service.port === Number(payload?.remotePort))
+          if (match?.token !== undefined) {
+            const base = tunnel.url.replace(/\/$/, '')
+            const path = (match.path ?? '/').startsWith('/') ? (match.path ?? '/') : `/${match.path}`
+            url = `${base}${path}?token=${encodeURIComponent(match.token)}`
+          }
+        } catch {
+          // Discovery is best-effort; the local port still opens.
+        }
+        return ok({ ...tunnel, url })
       }
       case 'tunnels.openReverse': {
         const active = requireRuntime(runtime)
