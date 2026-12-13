@@ -5,10 +5,11 @@ import { Monitor } from './monitor.tsx'
 import { JobsPanel } from './jobsPanel.tsx'
 import { PlannerPanel } from './plannerPanel.tsx'
 import { TunnelPanel } from './tunnelPanel.tsx'
+import { FilesPanel } from './filesPanel.tsx'
 import type { Call } from './serverBar.tsx'
 
 type Translate = (key: string) => string
-type TabId = 'monitor' | 'jobs' | 'planner' | 'tunnel'
+type TabId = 'monitor' | 'jobs' | 'planner' | 'files' | 'tunnel'
 
 const CHANNEL = '/cockpit'
 const NS = 'cockpit'
@@ -73,6 +74,7 @@ const dictionaries = {
     manualPort: 'Port',
     openPort: 'Open port',
     invalidPort: 'Port must be 1-65535.',
+    openCockpit: 'Cockpit',
     armAuto: 'Arm Auto-Pilot',
     disarmAuto: 'Disarm',
     suggestSteps: 'Ask DSH to propose steps',
@@ -81,6 +83,8 @@ const dictionaries = {
     autoArmed: 'Auto-Pilot armed',
     autoOff: 'Auto-Pilot off',
     killAll: 'Pause all plans',
+    newSession: 'New session',
+    defaultWorkspace: 'Default workspace',
     stepAdded: 'Step added.',
     triggerAfterSuccess: 'After success',
     triggerAfterFailure: 'After failure',
@@ -115,6 +119,11 @@ const dictionaries = {
     tabJobs: 'Jobs',
     tabPlanner: 'Planner',
     tabTunnel: 'Tunnel',
+    tabFiles: 'Files',
+    filesTitle: 'Remote files',
+    up: 'Up',
+    emptyDirectory: 'This directory is empty.',
+    binaryFile: 'Binary file preview is not supported.',
     monitorTitle: 'Live telemetry',
     monitorEmpty: 'Connect a server to start GPU and CPU telemetry.',
     jobsTitle: 'Background jobs',
@@ -192,6 +201,7 @@ const dictionaries = {
     manualPort: '端口',
     openPort: '打开端口',
     invalidPort: '端口必须是 1-65535。',
+    openCockpit: '驾驶舱',
     armAuto: '启用 Auto-Pilot',
     disarmAuto: '解除',
     suggestSteps: '让 DSH 补全步骤',
@@ -200,6 +210,8 @@ const dictionaries = {
     autoArmed: 'Auto-Pilot 已启用',
     autoOff: 'Auto-Pilot 未启用',
     killAll: '全部暂停',
+    newSession: '新建会话',
+    defaultWorkspace: '默认工作区',
     stepAdded: '步骤已添加。',
     triggerAfterSuccess: '成功后',
     triggerAfterFailure: '失败后',
@@ -234,6 +246,11 @@ const dictionaries = {
     tabJobs: '任务',
     tabPlanner: '规划',
     tabTunnel: '隧道',
+    tabFiles: '文件',
+    filesTitle: '远端文件',
+    up: '上一级',
+    emptyDirectory: '这个目录是空的。',
+    binaryFile: '暂不支持二进制文件预览。',
     monitorTitle: '实时遥测',
     monitorEmpty: '连接服务器后开始显示 GPU 与 CPU 指标。',
     jobsTitle: '后台任务',
@@ -378,6 +395,28 @@ function CockpitIcon(props: { size?: number; active?: boolean }) {
   )
 }
 
+function CockpitHeaderAction({ t, open }: { t: Translate; open: () => void }) {
+  return (
+    <button
+      type="button"
+      title={t('openCockpit')}
+      aria-label={t('openCockpit')}
+      onClick={open}
+      style={{
+        border: '1px solid rgba(127,127,127,.3)',
+        borderRadius: 6,
+        background: 'transparent',
+        color: 'inherit',
+        padding: '3px 8px',
+        fontSize: 11,
+        cursor: 'pointer',
+      }}
+    >
+      {t('openCockpit')}
+    </button>
+  )
+}
+
 function MetricCard({ title, value, hint }: { title: string; value: string; hint: string }) {
   return (
     <div style={card}>
@@ -404,9 +443,9 @@ function EmptyState({ title, text, chipText }: { title: string; text: string; ch
 }
 
 const TAB_KEY = 'cockpit.activeTab'
-const KNOWN_TABS: TabId[] = ['monitor', 'jobs', 'planner', 'tunnel']
+const KNOWN_TABS: TabId[] = ['monitor', 'jobs', 'planner', 'files', 'tunnel']
 
-function CockpitPanel({ call, t, sessionOptions, openUrl }: { call: Call; t: Translate; sessionOptions: Array<{ id: string; title: string }>; openUrl: (url: string) => Promise<void> }) {
+function CockpitPanel({ call, t, sessionOptions, openUrl, onNewSession }: { call: Call; t: Translate; sessionOptions: Array<{ id: string; title: string; cwd?: string }>; openUrl: (url: string) => Promise<void>; onNewSession: () => void }) {
   const [active, setActiveState] = useState<TabId>(() => {
     try {
       const saved = localStorage.getItem(TAB_KEY)
@@ -444,6 +483,7 @@ function CockpitPanel({ call, t, sessionOptions, openUrl }: { call: Call; t: Tra
     { id: 'monitor', label: t('tabMonitor') },
     { id: 'jobs', label: t('tabJobs') },
     { id: 'planner', label: t('tabPlanner') },
+    { id: 'files', label: t('tabFiles') },
     { id: 'tunnel', label: t('tabTunnel') },
   ]
 
@@ -505,9 +545,22 @@ function CockpitPanel({ call, t, sessionOptions, openUrl }: { call: Call; t: Tra
           <PlannerPanel
             call={call}
             t={t}
-            servers={servers.servers}
+            serverId={servers.selectedId}
             active={active === 'planner'}
             sessionOptions={sessionOptions}
+            onNewSession={onNewSession}
+          />
+        </section>
+      )}
+
+      {active === 'files' && (
+        <section role="tabpanel" aria-label={t('tabFiles')}>
+          <FilesPanel
+            call={call}
+            t={t}
+            serverId={servers.selectedId}
+            online={servers.selected?.connection === 'online'}
+            active={active === 'files'}
           />
         </section>
       )}
@@ -538,14 +591,19 @@ export function apply(ctx: any): void {
   ctx.effect(() => ctx.locale.register(NS, dictionaries), 'cockpit: locale')
   const t = ctx.locale.bind(NS)
   const connection = ctx.get('connection')
-  const sessionOptions = (): Array<{ id: string; title: string }> => {
+  const sessionOptions = (): Array<{ id: string; title: string; cwd?: string }> => {
     const sessions = ctx.get('sessions')
     const state = sessions?.list?.getSnapshot?.()
     const ids: string[] = state?.ids ?? []
     return ids.map((id) => ({
       id,
       title: state?.byId?.[id]?.displayTitle ?? id.slice(0, 12),
+      cwd: state?.byId?.[id]?.cwd,
     }))
+  }
+  const uiWorkspace = ctx.get('uiWorkspace')
+  const onNewSession = () => {
+    void uiWorkspace?.startSession?.()
   }
 
 
@@ -582,7 +640,7 @@ export function apply(ctx: any): void {
         name: 'main',
         key: 'cockpit',
         locale: NS,
-        inject: () => ({ call, t, sessionOptions: sessionOptions(), openUrl }),
+        inject: () => ({ call, t, sessionOptions: sessionOptions(), openUrl, onNewSession }),
       },
       CockpitPanel,
     ),
@@ -598,6 +656,48 @@ export function apply(ctx: any): void {
         label: () => t('panel'),
       },
       CockpitIcon,
+    ),
+  )
+
+  const rightTabs = ctx.sidebarRightTabs ?? ctx.get('sidebarRightTabs')
+  const rightSidebar = ctx.sidebarRight ?? ctx.get('sidebarRight')
+  ctx.effect(() => {
+    if (rightTabs?.register === undefined) return undefined
+    return rightTabs.register({
+      id: 'dsh-remote-cockpit',
+      kind: 'cockpit',
+      title: () => t('panel'),
+    })
+  }, 'cockpit: right sidebar tab type')
+
+  ctx.slots.inject('sidebar.right.pane.tab', () =>
+    ctx.slots.register(
+      {
+        name: 'sidebar.right.pane.tab',
+        key: 'dsh-remote-cockpit',
+        locale: NS,
+        inject: () => ({ call, t, sessionOptions: sessionOptions(), openUrl, onNewSession }),
+      },
+      CockpitPanel,
+    ),
+  )
+
+  ctx.slots.inject('conversation.session.header.actions', () =>
+    ctx.slots.register(
+      {
+        name: 'conversation.session.header.actions',
+        id: 'cockpit-open',
+        order: 20,
+        locale: NS,
+        label: () => t('openCockpit'),
+        inject: () => ({
+          t,
+          open: () => {
+            void rightSidebar?.openTab?.('cockpit')
+          },
+        }),
+      },
+      CockpitHeaderAction,
     ),
   )
 }

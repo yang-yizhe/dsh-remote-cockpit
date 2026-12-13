@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
-import { Client, type ConnectConfig, type ClientChannel } from 'ssh2'
+import { Client, type ConnectConfig, type ClientChannel, type SFTPWrapper } from 'ssh2'
 import type {
   AuthSpec,
   ConnectionState,
@@ -184,6 +184,71 @@ export class SshPool {
         })
         stream.on('close', (code: number | null) => finish(null, { stdout, stderr, code }))
       })
+    })
+  }
+
+  private async withSftp<T>(serverId: string, operation: (sftp: SFTPWrapper) => Promise<T>): Promise<T> {
+    const entry = this.entries.get(serverId)
+    if (entry?.client === undefined || entry.state !== 'online') {
+      throw new RpcError('cockpit/not-connected', 'Connect the server before browsing files')
+    }
+    const sftp = await new Promise<SFTPWrapper>((resolve, reject) => {
+      entry.client!.sftp((error, value) => (error ? reject(error) : resolve(value)))
+    })
+    try {
+      return await operation(sftp)
+    } finally {
+      sftp.end()
+    }
+  }
+
+  async listDirectory(serverId: string, path: string): Promise<{ path: string; entries: Array<{ name: string; path: string; directory: boolean; size: number; mtime?: number }> }> {
+    return this.withSftp(serverId, async (sftp) => {
+      const resolved = await new Promise<string>((resolve, reject) => {
+        if (path.length > 0) resolve(path)
+        else sftp.realpath('.', (error, value) => (error ? reject(error) : resolve(value)))
+      })
+      const list = await new Promise<any[]>((resolve, reject) => {
+        sftp.readdir(resolved, (error, value) => (error ? reject(error) : resolve(value)))
+      })
+      return {
+        path: resolved,
+        entries: list
+          .filter((item) => item.filename !== '.' && item.filename !== '..')
+          .map((item) => ({
+            name: item.filename,
+            path: `${resolved === '/' ? '' : resolved}/${item.filename}`,
+            directory: item.attrs.isDirectory(),
+            size: Number(item.attrs.size ?? 0),
+            ...(item.attrs.mtime === undefined ? {} : { mtime: item.attrs.mtime * 1000 }),
+          }))
+          .sort((a, b) => (a.directory === b.directory ? a.name.localeCompare(b.name) : a.directory ? -1 : 1))
+          .slice(0, 500),
+      }
+    })
+  }
+
+  async readTextFile(serverId: string, path: string, maxBytes = 262144): Promise<{ path: string; content: string; size: number; truncated: boolean; binary: boolean }> {
+    return this.withSftp(serverId, async (sftp) => {
+      const attrs = await new Promise<any>((resolve, reject) => {
+        sftp.stat(path, (error, value) => (error ? reject(error) : resolve(value)))
+      })
+      const size = Number(attrs.size ?? 0)
+      const buffer = await new Promise<Buffer>((resolve, reject) => {
+        const chunks: Buffer[] = []
+        const stream = sftp.createReadStream(path, { start: 0, end: Math.max(0, maxBytes - 1) })
+        stream.on('data', (chunk: Buffer) => chunks.push(Buffer.from(chunk)))
+        stream.on('error', reject)
+        stream.on('end', () => resolve(Buffer.concat(chunks)))
+      })
+      const binary = buffer.includes(0)
+      return {
+        path,
+        content: binary ? '' : buffer.toString('utf8'),
+        size,
+        truncated: size > maxBytes,
+        binary,
+      }
     })
   }
 

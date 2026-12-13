@@ -53,22 +53,23 @@ const stepColor = (status: PlanStep['status']): string =>
 export function PlannerPanel({
   call,
   t,
-  servers,
+  serverId,
   active,
   sessionOptions,
+  onNewSession,
 }: {
   call: Call
   t: Translate
-  servers: ServerSummary[]
+  serverId: string | undefined
   active: boolean
-  sessionOptions: Array<{ id: string; title: string }>
+  sessionOptions: Array<{ id: string; title: string; cwd?: string }>
+  onNewSession: () => void
 }) {
   const [plans, setPlans] = useState<Plan[]>([])
   const [selected, setSelected] = useState<string | undefined>(undefined)
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const [newName, setNewName] = useState('')
-  const [newServer, setNewServer] = useState('')
   const [sessionId, setSessionId] = useState('')
   const [stepTitle, setStepTitle] = useState('')
   const [stepKind, setStepKind] = useState<'shell' | 'prompt'>('prompt')
@@ -83,7 +84,9 @@ export function PlannerPanel({
   const refresh = async () => {
     try {
       const result = await call('plans.list', {})
-      const next: Plan[] = result?.plans ?? []
+      const next: Plan[] = (result?.plans ?? []).filter(
+        (plan: Plan) => serverId !== undefined && plan.serverId === serverId,
+      )
       setPlans(next)
       setSelected((current) =>
         current !== undefined && next.some((plan) => plan.id === current) ? current : next[0]?.id,
@@ -96,7 +99,7 @@ export function PlannerPanel({
   useEffect(() => {
     if (!active) return
     void refresh()
-  }, [active, call])
+  }, [active, call, serverId])
 
   useEffect(() => {
     if (sessionId.length === 0 && sessionOptions.length > 0) setSessionId(sessionOptions[0]!.id)
@@ -109,10 +112,10 @@ export function PlannerPanel({
       setNotice(t('openSessionFirst'))
       return
     }
-    if (newName.trim().length === 0 || newServer.length === 0) return
+    if (newName.trim().length === 0 || serverId === undefined) return
     setBusy(true)
     try {
-      const result = await call('plans.create', { name: newName, serverId: newServer, sessionId })
+      const result = await call('plans.create', { name: newName, serverId, sessionId })
       setNewName('')
       setSelected(result.plan.id)
       await refresh()
@@ -174,15 +177,22 @@ export function PlannerPanel({
 
       <div style={row}>
         <input style={{ ...input, minWidth: 180 }} placeholder={t('planName')} value={newName} onChange={(event) => setNewName(event.target.value)} />
-        <select style={input} value={newServer} onChange={(event) => setNewServer(event.target.value)}>
-          <option value="">{t('chooseServer')}</option>
-          {servers.map((server) => <option key={server.id} value={server.id}>{server.alias}</option>)}
-        </select>
         <select style={input} value={sessionId} onChange={(event) => setSessionId(event.target.value)}>
           <option value="">{t('chooseSession')}</option>
-          {sessionOptions.map((session) => <option key={session.id} value={session.id}>{session.title}</option>)}
+          {Object.entries(
+            sessionOptions.reduce<Record<string, Array<{ id: string; title: string }>>>((groups, session) => {
+              const key = session.cwd ?? t('defaultWorkspace')
+              ;(groups[key] ??= []).push(session)
+              return groups
+            }, {}),
+          ).map(([workspace, sessions]) => (
+            <optgroup key={workspace} label={workspace}>
+              {sessions.map((session) => <option key={session.id} value={session.id}>{session.title}</option>)}
+            </optgroup>
+          ))}
         </select>
-        <button style={button} disabled={busy || newName.trim().length === 0 || newServer.length === 0} onClick={() => void createPlan()}>
+        <button style={button} disabled={busy} onClick={onNewSession}>{t('newSession')}</button>
+        <button style={button} disabled={busy || newName.trim().length === 0 || serverId === undefined} onClick={() => void createPlan()}>
           {t('createPlan')}
         </button>
       </div>

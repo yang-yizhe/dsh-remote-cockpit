@@ -7,6 +7,7 @@ import { SshPool } from './ssh/pool.ts'
 import type { SecretBundle, SecretMode, SecurityMode, ServerRecord } from '../shared/models.ts'
 import { SecretStore } from './secrets/store.ts'
 import { registerTools } from './tools.ts'
+import { appendAudit } from './audit.ts'
 import { readAudit } from './audit.ts'
 import { boundOutput, redact } from './secrets/redactor.ts'
 import { JobManager } from './jobs/manager.ts'
@@ -281,6 +282,31 @@ export async function handleCockpitRpc(
             typeof payload?.exitCode === 'number' ? payload.exitCode : undefined,
           ),
         })
+      case 'files.list': {
+        const active = requireRuntime(runtime)
+        const id = String(payload?.serverId ?? '')
+        if (active.pool.status(id).connection !== 'online') {
+          throw new RpcError('cockpit/not-connected', 'Connect the server before browsing files')
+        }
+        return ok(await active.pool.listDirectory(id, String(payload?.path ?? '')))
+      }
+      case 'files.read': {
+        const active = requireRuntime(runtime)
+        const id = String(payload?.serverId ?? '')
+        if (active.pool.status(id).connection !== 'online') {
+          throw new RpcError('cockpit/not-connected', 'Connect the server before reading files')
+        }
+        const path = String(payload?.path ?? '')
+        const result = await active.pool.readTextFile(id, path)
+        appendAudit({
+          at: new Date().toISOString(),
+          serverId: id,
+          command: `[file] ${path}`,
+          exitCode: 0,
+          redactions: 0,
+        })
+        return ok(result)
+      }
       case 'tunnels.list':
         return ok({ tunnels: requireRuntime(runtime).tunnels.list() })
       case 'tunnels.discover': {
