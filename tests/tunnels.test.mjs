@@ -43,6 +43,6 @@ test('discovers jupyter and tensorboard listening services', async () => {
   const jupyter = services.find((service) => service.kind === 'jupyter')
   assert.equal(jupyter.port, 8888)
   assert.equal(jupyter.token, 'abcdef0123456789')
-  assert.equal(jupyter.path, '/jupyter/')
+  assert.equal(jupyter.path, '/jupyter/lab')
   assert.equal(services.find((service) => service.kind === 'tensorboard').port, 6006)
 })

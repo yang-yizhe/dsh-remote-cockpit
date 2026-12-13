@@ -202,14 +202,16 @@ export function useServers(call: Call): ServerState {
       targetId = saved.id
       setSelectedId(saved.id)
       await refresh()
-      await call('servers.connect', {
-        id: saved.id,
+      const credentials = {
         ...(form.password.length > 0 ? { password: form.password } : {}),
         ...(form.passphrase.length > 0 ? { passphrase: form.passphrase } : {}),
         ...(form.jumpPassword.length > 0 ? { jumpPassword: form.jumpPassword } : {}),
-      })
-      setNotice('Connected.')
+      }
+      // Close the form before the SSH handshake so a slow link doesn't look stuck.
       setFormState(undefined)
+      setNotice('Connecting…')
+      await call('servers.connect', { id: saved.id, ...credentials })
+      setNotice('Connected.')
       await refresh()
     } catch (error: unknown) {
       handleError(error, targetId)

@@ -120,7 +120,7 @@ export async function discoverServices(pool: SshPool, serverId: string): Promise
   const result = await pool.exec(serverId, command, 20_000)
   const [portsPart, jupyterPart = ''] = result.stdout.split('##jupyter')
   const tokens = new Map<number, { token: string; path: string }>()
-  for (const match of jupyterPart.matchAll(/http:\/\/[^\s/:]+:(\d+)(\/[^\s?]*)?\?token=([A-Za-z0-9]+)/g)) {
+  for (const match of jupyterPart.matchAll(/http:\/\/[^\s/:]+:(\d+)(\/[^\s?]*)?\?token=([^\s&]+)/g)) {
     tokens.set(Number(match[1]), { token: match[3]!, path: match[2] ?? '/' })
   }
   const services = new Map<number, RemoteService>()
@@ -135,16 +135,24 @@ export async function discoverServices(pool: SshPool, serverId: string): Promise
     const kind = guessKind(port, line)
     if (kind === 'unknown') continue
     const tokenInfo = tokens.get(port)
+    const jupyterPath = tokenInfo === undefined
+      ? undefined
+      : tokenInfo.path.replace(/\/+$/, '').endsWith('/lab')
+        ? tokenInfo.path
+        : `${tokenInfo.path.replace(/\/+$/, '')}/lab`
     services.set(port, {
       port,
       process,
       kind,
-      ...(tokenInfo === undefined ? {} : { token: tokenInfo.token, path: tokenInfo.path }),
+      ...(tokenInfo === undefined ? {} : { token: tokenInfo.token, path: jupyterPath }),
     })
   }
   for (const [port, info] of tokens) {
     if (!services.has(port)) {
-      services.set(port, { port, process: 'jupyter-lab', kind: 'jupyter', token: info.token, path: info.path })
+      const labPath = info.path.replace(/\/+$/, '').endsWith('/lab')
+        ? info.path
+        : `${info.path.replace(/\/+$/, '')}/lab`
+      services.set(port, { port, process: 'jupyter-lab', kind: 'jupyter', token: info.token, path: labPath })
     }
   }
   return [...services.values()].sort((a, b) => a.port - b.port)
