@@ -4,7 +4,7 @@
 
 ## 已完成
 
-- 版本 `0.1.0-rc.1`，移除 `private`，npm 包名可用。
+- 版本 `0.1.0-rc.2`，移除 `private`，npm 包名可用。
 - `pnpm check`、`npm pack`、`npm publish --dry-run --tag next`、`pnpm audit --prod`、clean-profile 安装/卸载。
 - CI（Ubuntu + macOS）、release workflow（npm provenance + GitHub Release）。
 - README 中英、DESIGN/PLAN、SECURITY、CONTRIBUTING、CODE_OF_CONDUCT、issue/PR 模板、DEMO/ARCHITECTURE/RELEASE。
@@ -37,4 +37,4 @@
 
 ## 结论
 
-代码与文档为 v0.1.0-rc.1 发布候选；在凭据与人工门禁完成前，不发布、不宣称 stable。
+代码与文档为 v0.1.0-rc.2 发布候选；在凭据与人工门禁完成前，不发布、不宣称 stable。

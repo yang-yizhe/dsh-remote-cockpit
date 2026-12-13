@@ -946,7 +946,7 @@ export interface PlanStep {
 
 ### 步骤 11：质量收口、开源发布与生态运营
 
-**状态**：GitHub 已发布 Public Pre-release（https://github.com/yang-yizhe/dsh-remote-cockpit/releases/tag/v0.1.0-rc.1，CI 与 Release workflow 均绿）。npm publish 仍缺 npm 登录/NPM_TOKEN；真实服务器/GPU/审批等人工门禁仍未过。
+**状态**：GitHub 已发布 Public Pre-release（https://github.com/yang-yizhe/dsh-remote-cockpit/releases/tag/v0.1.0-rc.2，CI 与 Release workflow 均绿）。npm publish 仍缺 npm 登录/NPM_TOKEN；真实服务器/GPU/审批等人工门禁仍未过。
 **目标**：把项目做成可被陌生人安装、审计、贡献的开源项目，而不是“作者机器上能跑”。
 
 **前置**：步骤 10（或 v0.2 发布时先做 11 的 1–6 项）。
