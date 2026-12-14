@@ -7,6 +7,14 @@
 - Cockpit main panel with Monitor, Jobs, Planner, and Tunnel tabs.
 - Step 0 probes: SSH password auth, RPC round trip, browser tab, Session prompt, AES-256-GCM vault.
 
+## 0.1.0-rc.8
+
+- README screenshots + animated GIF, generated from demo data.
+- GitHub Pages landing page and Chinese release introduction.
+- Custom DSH plugin index at `market/index.json`.
+- Distribution/channel documentation.
+- No code or behavior changes from rc.7.
+
 ## 0.1.0-rc.7
 
 - Data-disk telemetry first; system disk labelled.
