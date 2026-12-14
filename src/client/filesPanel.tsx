@@ -33,6 +33,15 @@ const iconButton: CSSProperties = {
   lineHeight: 1,
   cursor: 'pointer',
 }
+const button: CSSProperties = {
+  border: '1px solid rgba(127,127,127,.4)',
+  borderRadius: 6,
+  background: 'transparent',
+  color: 'inherit',
+  padding: '5px 9px',
+  fontSize: 12,
+  cursor: 'pointer',
+}
 const list: CSSProperties = {
   border: '1px solid rgba(127,127,127,.22)',
   borderRadius: 8,
@@ -263,10 +272,25 @@ export function FilesPanel({
 
   return (
     <section style={box}>
-      <div style={row}>
-        <span style={{ fontSize: 15, fontWeight: 600 }}>{t('filesTitle')}</span>
-        <span style={{ ...mono, opacity: 0.45 }}>SFTP</span>
-        {serverLabel !== undefined && <span style={{ fontSize: 11, opacity: 0.65 }}>{serverLabel}</span>}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <div style={row}>
+          <span style={{ fontSize: 15, fontWeight: 600 }}>{t('filesTitle')}</span>
+          <span style={{ ...mono, opacity: 0.45 }}>SFTP</span>
+          {serverLabel !== undefined && <span style={{ fontSize: 11, opacity: 0.65 }}>{serverLabel}</span>}
+        </div>
+        <button
+          style={{ ...button, flex: '0 0 auto' }}
+          disabled={!online || serverId === undefined || busy}
+          onClick={() => {
+            if (serverId === undefined) return
+            setError('')
+            void openJupyter(serverId).catch((caught: unknown) => {
+              setError(caught instanceof Error ? caught.message : String(caught))
+            })
+          }}
+        >
+          Jupyter
+        </button>
       </div>
 
       <div style={row}>
