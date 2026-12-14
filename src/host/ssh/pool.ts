@@ -500,16 +500,18 @@ export class SshPool {
 
     try {
       await new Promise<void>((resolve, reject) => {
-        const onReady = () => {
-          client.removeListener('error', onError)
+        let settled = false
+        client.once('ready', () => {
+          settled = true
           resolve()
-        }
-        const onError = (error: Error) => {
-          client.removeListener('ready', onReady)
+        })
+        // Keep this listener for the client's whole life: a connection lost
+        // after ready must never become an uncaught Host exception.
+        client.on('error', (error: Error) => {
+          if (settled) return
+          settled = true
           reject(error)
-        }
-        client.once('ready', onReady)
-        client.once('error', onError)
+        })
         client.connect(config)
       })
     } catch (error: unknown) {
