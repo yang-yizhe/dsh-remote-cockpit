@@ -9,3 +9,5 @@ coverage/
 *.tgz
 /.idea/
 /.vscode/
+
+.demo/

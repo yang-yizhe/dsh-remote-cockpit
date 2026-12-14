@@ -47,7 +47,7 @@
 <body>
 <div class="wrap">
   <header>
-    <div class="eyebrow">DeepSeek Harness Plugin · v0.1.0-rc.8</div>
+    <div class="eyebrow">DeepSeek Harness Plugin · v0.1.0-rc.9</div>
     <h1>远程算力，<br>装进 DSH 驾驶舱。</h1>
     <p class="lead">SSH 服务器、GPU/CPU 遥测、持久任务、Prompt 规划、远程文件与 JupyterLab，全部在一个 DSH 面板里完成。不用在终端、监控、任务管理和聊天窗口之间来回切换。</p>
     <div class="badges">
@@ -58,7 +58,7 @@
     </div>
     <div class="actions">
       <a class="btn primary" href="https://www.npmjs.com/package/dsh-remote-cockpit">从 npm 安装</a>
-      <a class="btn" href="https://github.com/yang-yizhe/dsh-remote-cockpit/releases/tag/v0.1.0-rc.8">下载 v0.1.0-rc.8</a>
+      <a class="btn" href="https://github.com/yang-yizhe/dsh-remote-cockpit/releases/tag/v0.1.0-rc.9">下载 v0.1.0-rc.9</a>
       <a class="btn" href="https://github.com/yang-yizhe/dsh-remote-cockpit">GitHub 仓库</a>
     </div>
   </header>
@@ -81,15 +81,9 @@
   </section>
 
   <section>
-    <h2>每个面板，都在右侧</h2>
-    <p>左侧驾驶舱负责全局；每个对话标题栏也有驾驶舱按钮，把 Monitor、Jobs、Planner、Remote files、Tunnel 放到右侧边栏，和对话一起看。</p>
-    <div class="shots">
-      <figure><img src="assets/screenshots/jobs.png" alt="Background jobs"><figcaption>Jobs — 持久任务与日志</figcaption></figure>
-      <figure><img src="assets/screenshots/planner.png" alt="Planner"><figcaption>Planner — 自动执行的步骤</figcaption></figure>
-      <figure><img src="assets/screenshots/files.png" alt="Remote files"><figcaption>Remote files — SFTP 浏览与编辑</figcaption></figure>
-      <figure><img src="assets/screenshots/jupyter.png" alt="JupyterLab"><figcaption>JupyterLab — 右侧 browser tab</figcaption></figure>
-    </div>
-    <div class="note">以上为演示用 mockup，未使用真实服务器、会话或凭据数据。</div>
+    <h2>真实界面，演示数据</h2>
+    <p>下面这段 GIF 来自实际运行的 DSH Web UI 和本地 demo SSH server，不是手绘 mockup。画面只有假的 GPU/CPU 数据，不含真实服务器或会话。</p>
+    <img src="assets/cockpit-demo.gif" alt="Cockpit demo" style="width:100%;border:1px solid var(--border);border-radius:12px;">
   </section>
 
   <section>
@@ -98,7 +92,7 @@
 <pre>dsh plugin --profile desktop add dsh-remote-cockpit</pre>
     <p>或使用 GitHub Release tarball：</p>
 <pre>curl -L -o dsh-remote-cockpit.tgz \
-  https://github.com/yang-yizhe/dsh-remote-cockpit/releases/download/v0.1.0-rc.8/dsh-remote-cockpit-0.1.0-rc.8.tgz
+  https://github.com/yang-yizhe/dsh-remote-cockpit/releases/download/v0.1.0-rc.9/dsh-remote-cockpit-0.1.0-rc.9.tgz
 
 dsh plugin --profile desktop add file:$PWD/dsh-remote-cockpit.tgz</pre>
     <p>安装后刷新 DSH：左侧出现「驾驶舱」，每个对话标题栏出现「驾驶舱」按钮。</p>
@@ -128,7 +122,7 @@ dsh plugin --profile desktop add file:$PWD/dsh-remote-cockpit.tgz</pre>
 
   <section>
     <h2>发布门禁</h2>
-    <p>这是 <strong>v0.1.0-rc.8 pre-release</strong>。已实测真实 SSH、RTX 3080 Ti 遥测、远程执行、后台任务、JupyterLab、native 审批、SFTP 预览/编辑与进程级密码缓存。稳定版前仍需：多机并发/断线重连、5 分钟任务跨 DSH 重启、计划自动执行端到端、TensorBoard、多 GPU/无 GPU 主机。</p>
+    <p>这是 <strong>v0.1.0-rc.9 pre-release</strong>。已实测真实 SSH、RTX 3080 Ti 遥测、远程执行、后台任务、JupyterLab、native 审批、SFTP 预览/编辑与进程级密码缓存。稳定版前仍需：多机并发/断线重连、5 分钟任务跨 DSH 重启、计划自动执行端到端、TensorBoard、多 GPU/无 GPU 主机。</p>
     <div class="actions">
       <a class="btn" href="https://github.com/yang-yizhe/dsh-remote-cockpit/blob/main/docs/RELEASE.md">发布清单</a>
       <a class="btn" href="https://github.com/yang-yizhe/dsh-remote-cockpit/blob/main/docs/release-zh.md">中文发布介绍</a>

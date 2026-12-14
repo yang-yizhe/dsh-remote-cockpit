@@ -17,7 +17,7 @@ import { PlanStore } from './plans/store.ts'
 import { Planner } from './plans/planner.ts'
 import { TunnelManager, discoverServices } from './tunnels.ts'
 
-export const inject = ['connection']
+export const inject = ['connection', 'webServer']
 
 const CHANNEL = '/cockpit'
 const PROTOCOL_VERSION = 1

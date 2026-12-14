@@ -4,7 +4,7 @@ Remote compute cockpit for DeepSeek Harness (DSH): SSH servers, live GPU/CPU tel
 
 [English](./README.md) | [中文](./README.zh.md) | [Website](https://yang-yizhe.github.io/dsh-remote-cockpit/)
 
-![Status](https://img.shields.io/badge/status-0.1.0--rc.8-orange)
+![Status](https://img.shields.io/badge/status-0.1.0--rc.9-orange)
 [![CI](https://github.com/yang-yizhe/dsh-remote-cockpit/actions/workflows/ci.yml/badge.svg)](https://github.com/yang-yizhe/dsh-remote-cockpit/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/yang-yizhe/dsh-remote-cockpit?include_prereleases)](https://github.com/yang-yizhe/dsh-remote-cockpit/releases)
 
@@ -22,17 +22,11 @@ One plugin for the whole remote loop:
 
 Everything is inside DSH: the left **Cockpit** panel for global work, and a per-conversation **Cockpit** tab on the right.
 
-## Screenshots
+## Screenshot
 
-All screenshots are **illustrative mockups with demo data**, not real server or session data.
+<img src="assets/screenshots/monitor.png" alt="Remote Compute Cockpit Monitor with live GPU and CPU telemetry" width="100%">
 
-<img src="assets/screenshots/monitor.png" alt="Monitor with CPU/GPU charts" width="100%">
-
-<img src="assets/screenshots/planner.png" alt="Planner with automatic steps" width="100%">
-
-<img src="assets/screenshots/files.png" alt="Remote files with Jupyter button" width="100%">
-
-<img src="assets/screenshots/jupyter.png" alt="JupyterLab in the right sidebar" width="100%">
+Real DSH Web UI running against the local demo SSH server. Demo data only; no real server or session data.
 
 ![Cockpit demo](assets/cockpit-demo.gif)
 
@@ -58,7 +52,7 @@ Use this to pin a build or when npm is unavailable:
 
 ```sh
 curl -L -o dsh-remote-cockpit.tgz \
-  https://github.com/yang-yizhe/dsh-remote-cockpit/releases/download/v0.1.0-rc.8/dsh-remote-cockpit-0.1.0-rc.8.tgz
+  https://github.com/yang-yizhe/dsh-remote-cockpit/releases/download/v0.1.0-rc.9/dsh-remote-cockpit-0.1.0-rc.9.tgz
 
 dsh plugin --profile desktop add file:$PWD/dsh-remote-cockpit.tgz
 ```

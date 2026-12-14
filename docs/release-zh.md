@@ -1,10 +1,10 @@
-# Remote Compute Cockpit v0.1.0-rc.8 发布介绍
+# Remote Compute Cockpit v0.1.0-rc.9 发布介绍
 
 > 把远程算力装进 DeepSeek Harness：SSH、GPU 监控、持久任务、Prompt 规划、远程文件和 Jupyter，全部在一个驾驶舱里完成。
 
 ![Monitor 演示](../assets/screenshots/monitor.png)
 
-> 图中为演示用 mockup，不含真实服务器、会话或凭据数据。
+> 截图来自真实 DSH Web UI + 本地 demo SSH server；只有演示数据，不含真实服务器、会话或凭据。
 
 ## 为什么做这个
 
@@ -37,7 +37,6 @@ Remote Compute Cockpit 把它们收进 DSH 的左侧「驾驶舱」和每个对�
 - 运行时间取容器 PID 1，不再误显示宿主机 291 天；
 - 内存、磁盘、网络、uptime 在下方。
 
-![Jobs 演示](../assets/screenshots/jobs.png)
 
 ### 3. 持久任务
 
@@ -59,7 +58,6 @@ Remote Compute Cockpit 把它们收进 DSH 的左侧「驾驶舱」和每个对�
 - 步骤可编辑、上移/下移、删除；计划删除二次确认；
 - 全部暂停 / 继续；失败暂停；50 步安全上限。
 
-![Planner 演示](../assets/screenshots/planner.png)
 
 ### 5. 远程文件
 
@@ -70,7 +68,6 @@ Remote Compute Cockpit 把它们收进 DSH 的左侧「驾驶舱」和每个对�
 - 目录缓存 30 秒，返回上级更快；
 - Remote files 右上角有 Jupyter 按钮。
 
-![Remote files 演示](../assets/screenshots/files.png)
 
 ### 6. 隧道与 Jupyter
 
@@ -81,7 +78,6 @@ Remote Compute Cockpit 把它们收进 DSH 的左侧「驾驶舱」和每个对�
 - 发现结果缓存 5 分钟，并发点击去重；
 - 右侧 browser tab 打开 JupyterLab。
 
-![Jupyter 演示](../assets/screenshots/jupyter.png)
 
 ## 安装
 
@@ -93,7 +89,7 @@ dsh plugin --profile desktop add dsh-remote-cockpit
 
 ```sh
 curl -L -o dsh-remote-cockpit.tgz \
-  https://github.com/yang-yizhe/dsh-remote-cockpit/releases/download/v0.1.0-rc.8/dsh-remote-cockpit-0.1.0-rc.8.tgz
+  https://github.com/yang-yizhe/dsh-remote-cockpit/releases/download/v0.1.0-rc.9/dsh-remote-cockpit-0.1.0-rc.9.tgz
 
 dsh plugin --profile desktop add file:$PWD/dsh-remote-cockpit.tgz
 ```
@@ -111,7 +107,7 @@ dsh plugin --profile desktop add file:$PWD/dsh-remote-cockpit.tgz
 
 - GitHub：https://github.com/yang-yizhe/dsh-remote-cockpit
 - npm：https://www.npmjs.com/package/dsh-remote-cockpit
-- Release：https://github.com/yang-yizhe/dsh-remote-cockpit/releases/tag/v0.1.0-rc.8
+- Release：https://github.com/yang-yizhe/dsh-remote-cockpit/releases/tag/v0.1.0-rc.9
 - 发布清单：[RELEASE.md](./RELEASE.md)
 - 落地页：https://yang-yizhe.github.io/dsh-remote-cockpit/
 
