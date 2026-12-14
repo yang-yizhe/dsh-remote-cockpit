@@ -7,6 +7,12 @@
 - Cockpit main panel with Monitor, Jobs, Planner, and Tunnel tabs.
 - Step 0 probes: SSH password auth, RPC round trip, browser tab, Session prompt, AES-256-GCM vault.
 
+## 0.1.0-rc.10
+
+- Add real screenshots for Monitor, Jobs, Planner, Remote files, and Tunnels from the clean DSH Web UI + demo SSH server.
+- Real GIF cycles all five panels.
+- Remove illustrative mockup screenshots from README, Pages, and release note.
+
 ## 0.1.0-rc.9
 
 - Fix `/cockpit` RPC mounting and the HTTP 405 after Host recomposition: `connection` and `webServer` are hard dependencies, and the channel is mounted in `apply`.

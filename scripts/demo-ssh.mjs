@@ -8,7 +8,8 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const require = createRequire(import.meta.url)
-const { Server } = require('ssh2')
+const { Server, utils } = require('ssh2')
+const { STATUS_CODE: SFTP } = utils.sftp
 
 const PORT = Number(process.env.DEMO_PORT ?? 2223)
 const HOST = process.env.DEMO_HOST ?? '127.0.0.1'
@@ -105,6 +106,87 @@ const server = new Server({
           const command = String(data).trim()
           if (command === 'exit') { stream.exit(0); stream.end(); return }
           stream.write(`${execReply(command)}demo-gpu:~$ `)
+        })
+      })
+      session.on('sftp', (acceptSftp) => {
+        const sftp = acceptSftp()
+        const handles = new Map()
+        const dirs = new Map()
+        const files = new Map([
+          ['/root/README.md', '# Remote cockpit demo\n\nThis file is served by the local demo SSH server.\n'],
+          ['/root/eval.log', 'epoch 1: accuracy=0.812\nepoch 2: accuracy=0.874\nepoch 3: accuracy=0.901\n'],
+          ['/root/train.py', 'import torch\nprint(torch.cuda.get_device_name(0))\n'],
+        ])
+        const dirEntries = {
+          '/root': [
+            ['runs', true], ['checkpoints', true], ['eval.log', false], ['README.md', false], ['train.py', false],
+          ],
+        }
+        const attrsFor = (name, isDir) => ({
+          mode: isDir ? 0o040755 : 0o100644,
+          size: isDir ? 4096 : (files.get(name) ?? '').length,
+          uid: 0, gid: 0,
+          atime: Math.floor(Date.now() / 1000), mtime: Math.floor(Date.now() / 1000),
+        })
+        const pathOf = (path) => path === '.' ? '/root' : path.startsWith('/') ? path : `/root/${path}`
+        const handleFor = (value) => { const h = Buffer.from(String(handles.size + 1)); handles.set(h.toString('hex'), value); return h }
+
+        sftp.on('REALPATH', (id, path) => {
+          const resolved = pathOf(path)
+          sftp.name(id, [{ filename: resolved, longname: resolved, attrs: attrsFor(resolved, true) }])
+        })
+        sftp.on('OPENDIR', (id, path) => {
+          const resolved = pathOf(path)
+          if (dirEntries[resolved] === undefined) return sftp.status(id, SFTP.NO_SUCH_FILE)
+          const h = handleFor({ kind: 'dir', path: resolved, sent: false })
+          dirs.set(h.toString('hex'), resolved)
+          sftp.handle(id, h)
+        })
+        sftp.on('READDIR', (id, handle) => {
+          const entry = handles.get(handle.toString('hex'))
+          if (entry === undefined || entry.kind !== 'dir') return sftp.status(id, SFTP.FAILURE)
+          if (entry.sent) return sftp.status(id, SFTP.EOF)
+          entry.sent = true
+          const rows = (dirEntries[entry.path] ?? []).map(([name, isDir]) => {
+            const full = `${entry.path}/${name}`.replace(/\/+/g, '/')
+            return { filename: name, longname: `${isDir ? 'drwxr-xr-x' : '-rw-r--r--'} 1 demo demo ${isDir ? 4096 : (files.get(full) ?? '').length} Jan  1 00:00 ${name}`, attrs: attrsFor(full, isDir) }
+          })
+          sftp.name(id, rows)
+        })
+        sftp.on('OPEN', (id, path, flags) => {
+          const resolved = pathOf(path)
+          if (files.get(resolved) === undefined) return sftp.status(id, SFTP.NO_SUCH_FILE)
+          const h = handleFor({ kind: 'file', path: resolved })
+          sftp.handle(id, h)
+        })
+        sftp.on('READ', (id, handle, offset, length) => {
+          const entry = handles.get(handle.toString('hex'))
+          if (entry === undefined || entry.kind !== 'file') return sftp.status(id, SFTP.FAILURE)
+          const data = Buffer.from(files.get(entry.path) ?? '')
+          if (offset >= data.length) return sftp.status(id, SFTP.EOF)
+          sftp.data(id, data.subarray(offset, offset + length))
+        })
+        sftp.on('CLOSE', (id, handle) => {
+          handles.delete(handle.toString('hex'))
+          dirs.delete(handle.toString('hex'))
+          sftp.status(id, SFTP.OK)
+        })
+        sftp.on('STAT', (id, path) => {
+          const resolved = pathOf(path)
+          const isDir = dirEntries[resolved] !== undefined
+          if (!isDir && files.get(resolved) === undefined) return sftp.status(id, SFTP.NO_SUCH_FILE)
+          sftp.attrs(id, attrsFor(resolved, isDir))
+        })
+        sftp.on('LSTAT', (id, path) => {
+          const resolved = pathOf(path)
+          const isDir = dirEntries[resolved] !== undefined
+          if (!isDir && files.get(resolved) === undefined) return sftp.status(id, SFTP.NO_SUCH_FILE)
+          sftp.attrs(id, attrsFor(resolved, isDir))
+        })
+        sftp.on('MKDIR', (id, path) => {
+          const resolved = pathOf(path)
+          dirEntries[resolved] = []
+          sftp.status(id, SFTP.OK)
         })
       })
     })

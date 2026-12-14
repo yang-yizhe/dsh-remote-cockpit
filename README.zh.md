@@ -4,7 +4,7 @@ DeepSeek Harness（DSH）的远程算力驾驶舱：SSH 服务器、GPU/CPU 实�
 
 [English](./README.md) | [中文](./README.zh.md) | [官网](https://yang-yizhe.github.io/dsh-remote-cockpit/)
 
-> 状态：`0.1.0-rc.9` 是 **GitHub Pre-release**，同时发布到 npm。真实服务器/GPU/Jupyter/native 审批/远程文件编辑已实测；多机、5 分钟任务重启、计划自动执行端到端仍是发布门禁。详见 [docs/RELEASE.md](./docs/RELEASE.md)。
+> 状态：`0.1.0-rc.10` 是 **GitHub Pre-release**，同时发布到 npm。真实服务器/GPU/Jupyter/native 审批/远程文件编辑已实测；多机、5 分钟任务重启、计划自动执行端到端仍是发布门禁。详见 [docs/RELEASE.md](./docs/RELEASE.md)。
 
 ## 它能做什么
 
@@ -20,9 +20,17 @@ DeepSeek Harness（DSH）的远程算力驾驶舱：SSH 服务器、GPU/CPU 实�
 
 ## 界面截图
 
-<img src="assets/screenshots/monitor.png" alt="Remote Compute Cockpit 实时 GPU/CPU 监控" width="100%">
+真实 DSH Web UI，连接本地 demo SSH server；只有演示数据，不含真实服务器、会话或凭据。
 
-这是真实 DSH Web UI，连接本地 demo SSH server 的截图；只有演示数据，不含真实服务器或会话。
+<img src="assets/screenshots/monitor.png" alt="监控" width="100%">
+
+<img src="assets/screenshots/jobs.png" alt="后台任务" width="100%">
+
+<img src="assets/screenshots/planner.png" alt="规划" width="100%">
+
+<img src="assets/screenshots/files.png" alt="远端文件" width="100%">
+
+<img src="assets/screenshots/tunnel.png" alt="隧道" width="100%">
 
 ![Cockpit 演示](assets/cockpit-demo.gif)
 
@@ -46,7 +54,7 @@ dsh plugin --profile desktop add dsh-remote-cockpit@latest
 
 ```sh
 curl -L -o dsh-remote-cockpit.tgz \
-  https://github.com/yang-yizhe/dsh-remote-cockpit/releases/download/v0.1.0-rc.9/dsh-remote-cockpit-0.1.0-rc.9.tgz
+  https://github.com/yang-yizhe/dsh-remote-cockpit/releases/download/v0.1.0-rc.10/dsh-remote-cockpit-0.1.0-rc.10.tgz
 
 dsh plugin --profile desktop add file:$PWD/dsh-remote-cockpit.tgz
 ```

@@ -1,10 +1,19 @@
-# Remote Compute Cockpit v0.1.0-rc.9 发布介绍
+# Remote Compute Cockpit v0.1.0-rc.10 发布介绍
 
 > 把远程算力装进 DeepSeek Harness：SSH、GPU 监控、持久任务、Prompt 规划、远程文件和 Jupyter，全部在一个驾驶舱里完成。
 
 ![Monitor 演示](../assets/screenshots/monitor.png)
 
 > 截图来自真实 DSH Web UI + 本地 demo SSH server；只有演示数据，不含真实服务器、会话或凭据。
+
+![后台任务](../assets/screenshots/jobs.png)
+
+![规划](../assets/screenshots/planner.png)
+
+![远端文件](../assets/screenshots/files.png)
+
+![隧道](../assets/screenshots/tunnel.png)
+
 
 ## 为什么做这个
 
@@ -89,7 +98,7 @@ dsh plugin --profile desktop add dsh-remote-cockpit
 
 ```sh
 curl -L -o dsh-remote-cockpit.tgz \
-  https://github.com/yang-yizhe/dsh-remote-cockpit/releases/download/v0.1.0-rc.9/dsh-remote-cockpit-0.1.0-rc.9.tgz
+  https://github.com/yang-yizhe/dsh-remote-cockpit/releases/download/v0.1.0-rc.10/dsh-remote-cockpit-0.1.0-rc.10.tgz
 
 dsh plugin --profile desktop add file:$PWD/dsh-remote-cockpit.tgz
 ```
@@ -107,7 +116,7 @@ dsh plugin --profile desktop add file:$PWD/dsh-remote-cockpit.tgz
 
 - GitHub：https://github.com/yang-yizhe/dsh-remote-cockpit
 - npm：https://www.npmjs.com/package/dsh-remote-cockpit
-- Release：https://github.com/yang-yizhe/dsh-remote-cockpit/releases/tag/v0.1.0-rc.9
+- Release：https://github.com/yang-yizhe/dsh-remote-cockpit/releases/tag/v0.1.0-rc.10
 - 发布清单：[RELEASE.md](./RELEASE.md)
 - 落地页：https://yang-yizhe.github.io/dsh-remote-cockpit/
 
