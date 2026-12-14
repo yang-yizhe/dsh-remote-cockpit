@@ -268,6 +268,8 @@ export async function handleCockpitRpc(
       case 'plans.tick':
         await requireRuntime(runtime).plans.tick()
         return ok({ plans: await requireRuntime(runtime).plans.list() })
+      case 'plans.deleteStep':
+        return ok({ plan: await requireRuntime(runtime).plans.deleteStep(String(payload?.planId ?? ''), String(payload?.stepId ?? '')) })
       case 'plans.delete':
         await requireRuntime(runtime).plans.delete(String(payload?.planId ?? ''))
         return ok({ deleted: true })

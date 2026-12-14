@@ -169,6 +169,24 @@ export class Planner {
     return { sent: true }
   }
 
+  async deleteStep(planId: string, stepId: string): Promise<Plan> {
+    const plan = await this.require(planId)
+    const index = plan.steps.findIndex((step) => step.id === stepId)
+    if (index < 0) throw new RpcError('cockpit/step-not-found', 'Unknown step')
+    const step = plan.steps[index]!
+    if (step.status === 'running' || step.status === 'sent') {
+      throw new RpcError('cockpit/step-active', 'Stop or finish this step before deleting it')
+    }
+    plan.steps.splice(index, 1)
+    plan.steps.forEach((candidate, position) => {
+      candidate.index = position
+    })
+    if (plan.steps.length === 0) plan.status = 'draft'
+    plan.updatedAt = new Date().toISOString()
+    await this.store.put(plan)
+    return plan
+  }
+
   async delete(planId: string): Promise<void> {
     await this.store.delete(planId)
   }

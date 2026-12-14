@@ -216,3 +216,21 @@ test('suggest sends a plan-review prompt to the target session', async () => {
   assert.match(prompts[0].content[0].text, /plan_get_status/)
   assert.equal(prompts[0].sessionId, 's1')
 })
+
+test('deletes a pending step and reindexes the rest', async () => {
+  const store = fakeStore()
+  const runtime = {
+    ctx: { get: () => undefined },
+    store: { get: async () => ({ id: 'srv-1', securityMode: 'safe-guard' }) },
+    jobs: { start: async () => ({ id: 'job-1' }) },
+    pool: {},
+  }
+  const planner = new Planner(store, runtime)
+  const plan = await planner.create({ name: 'delete-step', serverId: 'srv-1', sessionId: 's1' })
+  const first = await planner.addStep(plan.id, { title: 'one', kind: 'prompt', prompt: 'a', trigger: { kind: 'manual' } })
+  await planner.addStep(plan.id, { title: 'two', kind: 'prompt', prompt: 'b', trigger: { kind: 'manual' } })
+  const updated = await planner.deleteStep(plan.id, first.steps[0].id)
+  assert.equal(updated.steps.length, 1)
+  assert.equal(updated.steps[0].index, 0)
+  assert.equal(updated.steps[0].title, 'two')
+})

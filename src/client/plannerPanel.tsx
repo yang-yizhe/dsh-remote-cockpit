@@ -39,6 +39,44 @@ const input: CSSProperties = {
   color: 'inherit',
   fontSize: 12,
 }
+const iconButton: CSSProperties = {
+  width: 28,
+  height: 28,
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  border: '1px solid rgba(127,127,127,.35)',
+  borderRadius: 6,
+  background: 'transparent',
+  color: 'inherit',
+  cursor: 'pointer',
+  padding: 0,
+}
+
+function PlannerIconButton({ label, disabled, onClick, children }: {
+  label: string
+  disabled?: boolean
+  onClick: () => void
+  children: React.ReactNode
+}) {
+  const [hover, setHover] = useState(false)
+  return (
+    <span style={{ position: 'relative', display: 'inline-flex' }} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
+      <button type="button" aria-label={label} disabled={disabled} onClick={onClick} style={iconButton}>{children}</button>
+      {hover && !disabled && (
+        <span style={{ position: 'absolute', top: 'calc(100% + 5px)', left: 0, whiteSpace: 'nowrap', background: 'rgba(20,20,24,.95)', color: '#fff', border: '1px solid rgba(255,255,255,.15)', borderRadius: 5, padding: '3px 7px', fontSize: 11, zIndex: 50, pointerEvents: 'none' }}>{label}</span>
+      )}
+    </span>
+  )
+}
+
+function PlusIcon() {
+  return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
+}
+function TrashIcon() {
+  return <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11v5M14 11v5"/></svg>
+}
+
 const stepColor = (status: PlanStep['status']): string =>
   status === 'done'
     ? '#2da44e'
@@ -81,6 +119,7 @@ export function PlannerPanel({
   const [minFreeMiB, setMinFreeMiB] = useState(20000)
   const [holdSec, setHoldSec] = useState(30)
   const [maxSteps, setMaxSteps] = useState(2)
+  const [showAddStep, setShowAddStep] = useState(false)
 
   const refresh = async () => {
     try {
@@ -117,6 +156,10 @@ export function PlannerPanel({
   }, [workspace, sessionId, workspaceSessions.length])
 
   const plan = plans.find((candidate) => candidate.id === selected)
+
+  useEffect(() => {
+    if (plan !== undefined && plan.steps.length === 0) setShowAddStep(true)
+  }, [plan?.id])
 
   const createPlan = async () => {
     if (sessionId.length === 0) {
@@ -244,21 +287,31 @@ export function PlannerPanel({
               </div>
             </div>
             <div style={row}>
-              <input style={{ ...input, width: 70 }} type="number" min={1} max={20} value={maxSteps} onChange={(event) => setMaxSteps(Number(event.target.value))} title={t('maxSteps')} />
+              {plan.autopilot?.armed !== true && (
+                <input style={{ ...input, width: 70 }} type="number" min={1} max={20} value={maxSteps} onChange={(event) => setMaxSteps(Number(event.target.value))} title={t('maxSteps')} />
+              )}
               <button
-                style={button}
+                style={{
+                  ...button,
+                  borderColor: plan.autopilot?.armed === true ? '#2da44e' : undefined,
+                  background: plan.autopilot?.armed === true ? 'rgba(45,164,78,.16)' : 'transparent',
+                  color: plan.autopilot?.armed === true ? '#2da44e' : 'inherit',
+                }}
                 disabled={busy}
                 onClick={() => {
-                  if (window.confirm(t('armConfirm'))) void act('plans.arm', { planId: plan.id, maxSteps })
+                  if (plan.autopilot?.armed === true) void act('plans.disarm', { planId: plan.id })
+                  else if (window.confirm(t('armConfirm'))) void act('plans.arm', { planId: plan.id, maxSteps })
                 }}
               >
-                {t('armAuto')}
+                {t('autoPilot')}
               </button>
-              <button style={button} disabled={busy} onClick={() => void act('plans.disarm', { planId: plan.id })}>{t('disarmAuto')}</button>
+              <PlannerIconButton label={t('addStep')} disabled={busy} onClick={() => setShowAddStep((value) => !value)}><PlusIcon /></PlannerIconButton>
               <button style={button} disabled={busy} onClick={() => void act('plans.suggest', { planId: plan.id })}>{t('suggestSteps')}</button>
               <button style={button} disabled={busy} onClick={() => void act('plans.delete', { planId: plan.id })}>{t('delete')}</button>
             </div>
           </div>
+
+          <div style={{ fontSize: 11, opacity: 0.6, lineHeight: 1.55 }}>{t('plannerHelp')}</div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             {plan.steps.map((step) => (
@@ -289,11 +342,22 @@ export function PlannerPanel({
                     </>
                   )}
                   {step.jobId !== undefined && <span style={{ fontSize: 11, opacity: 0.55 }}>job {step.jobId}</span>}
+                  <span style={{ flex: 1 }} />
+                  <PlannerIconButton
+                    label={t('deleteStep')}
+                    disabled={busy || step.status === 'running' || step.status === 'sent'}
+                    onClick={() => {
+                      if (window.confirm(t('deleteStepConfirm'))) void act('plans.deleteStep', { planId: plan.id, stepId: step.id })
+                    }}
+                  >
+                    <TrashIcon />
+                  </PlannerIconButton>
                 </div>
               </div>
             ))}
           </div>
 
+          {showAddStep && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, borderTop: '1px solid rgba(127,127,127,.2)', paddingTop: 8 }}>
             <div style={row}>
               <input style={{ ...input, flex: 1 }} placeholder={t('stepTitle')} value={stepTitle} onChange={(event) => setStepTitle(event.target.value)} />
@@ -321,6 +385,7 @@ export function PlannerPanel({
                 </>
               )}
             </div>
+            <div style={{ fontSize: 11, opacity: 0.55 }}>{t(`triggerHelp_${triggerKind}`)}</div>
             <textarea
               style={{ ...input, minHeight: 64, resize: 'vertical', fontFamily: stepKind === 'shell' ? 'ui-monospace, monospace' : 'inherit' }}
               placeholder={stepKind === 'shell' ? t('commandPlaceholder') : t('promptPlaceholder')}
@@ -331,6 +396,7 @@ export function PlannerPanel({
               <button style={button} disabled={busy || stepTitle.trim().length === 0} onClick={() => void addStep()}>{t('addStep')}</button>
             </div>
           </div>
+          )}
         </div>
       )}
     </section>
