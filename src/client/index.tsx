@@ -47,6 +47,7 @@ const dictionaries = {
     copySnapshot: 'Copy snapshot',
     copied: 'Copied',
     lastUpdate: 'Last update',
+    systemDisk: 'System disk',
     refresh: 'Refresh',
     logs: 'Logs',
     stop: 'Stop',

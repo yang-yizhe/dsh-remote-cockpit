@@ -257,7 +257,7 @@ export function Monitor({
         </div>
         {snapshot?.disks.map((disk) => (
           <div style={card} key={disk.mount}>
-            <div style={label}>{`${t('disk')} · ${disk.mount}`}</div>
+            <div style={label}>{`${t('disk')} · ${disk.mount === '/' ? t('systemDisk') : disk.mount}`}</div>
             <div style={{ ...value, ...warn(disk.percent) }}>{disk.percent}%</div>
             <div style={bar}><div style={fill(disk.percent)} /></div>
             <div style={hint}>{`${bytes(disk.used)} / ${bytes(disk.total)}`}</div>

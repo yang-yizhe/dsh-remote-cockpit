@@ -43,7 +43,7 @@ const PROBE = [
   'echo "##mem"',
   'free -b 2>/dev/null',
   'echo "##disk"',
-  'df -Pk / 2>/dev/null',
+  'df -Pk -x tmpfs -x devtmpfs -x squashfs 2>/dev/null | head -n 40',
   'echo "##net"',
   'cat /proc/net/dev 2>/dev/null',
   'echo "##gpu"',
@@ -88,22 +88,28 @@ function parseMemory(lines: string[]): TelemetrySnapshot['memory'] {
 
 function parseDisks(lines: string[]): TelemetrySnapshot['disks'] {
   const disks: TelemetrySnapshot['disks'] = []
+  const seen = new Set<string>()
   for (const line of lines.slice(1)) {
     const fields = line.trim().split(/\s+/)
     if (fields.length < 6) continue
+    const mount = fields.slice(5).join(' ')
+    if (mount.endsWith('/shm') || /^\/(etc|dev|proc|sys|run)(\/|$)/.test(mount)) continue
+    if (seen.has(mount)) continue
     const total = Number(fields[1]) * 1024
     const used = Number(fields[2]) * 1024
     const available = Number(fields[3]) * 1024
     if (!Number.isFinite(total) || total <= 0) continue
+    seen.add(mount)
     disks.push({
-      mount: fields.slice(5).join(' '),
+      mount,
       total,
       used,
       available,
       percent: Math.round((used / total) * 100),
     })
   }
-  return disks
+  // Data mounts are more useful than the container root; show them first.
+  return disks.sort((a, b) => (a.mount === '/' ? 1 : 0) - (b.mount === '/' ? 1 : 0) || a.mount.localeCompare(b.mount))
 }
 
 function parseNetwork(serverId: string, lines: string[]): TelemetrySnapshot['network'] {
