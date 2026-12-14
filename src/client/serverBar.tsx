@@ -385,11 +385,11 @@ const bar: CSSProperties = {
 }
 const row: CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }
 const select: CSSProperties = {
-  width: 170,
-  minWidth: 120,
-  maxWidth: 170,
-  flex: '0 0 170px',
-  padding: '6px 8px',
+  width: 108,
+  minWidth: 80,
+  maxWidth: 108,
+  flex: '0 0 108px',
+  padding: '6px 6px',
   borderRadius: 6,
   border: '1px solid rgba(127,127,127,.35)',
   background: 'transparent',
