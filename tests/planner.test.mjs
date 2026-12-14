@@ -271,7 +271,7 @@ test('changes the target session only before a step executes', async () => {
   await assert.rejects(() => planner.changeSession(plan.id, 's3'))
 })
 
-test('scheduled steps at a past time auto-send without Auto-Pilot', async () => {
+test('scheduled steps at a past time auto-send by default', async () => {
   const store = fakeStore()
   const prompts = []
   const runtime = {

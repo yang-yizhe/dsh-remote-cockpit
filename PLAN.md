@@ -1,7 +1,9 @@
 # Remote Compute Cockpit 开发规划书
 
+> **Current implementation note:** the Auto-Pilot switch has been removed. Plans now auto-execute ready steps; `manual` triggers are the explicit stop point. Historical Auto-Pilot sections below are retained as design history.
+
 > **项目名**：`dsh-remote-cockpit`（工作名 Remote Compute Cockpit）
-> **配套设计书**：[remote_compute_cockpit.md](./remote_compute_cockpit.md)
+> **配套设计书**：[DESIGN.md](./DESIGN.md)
 > **适用基线**：DeepSeek Harness `0.3.0-rc.1`（Desktop）
 > **文档性质**：执行指导手册。按依赖顺序排列，不含时间估算；每一步都是一个可独立验收的里程碑。
 > **状态**：规划稿（v1）。执行过程中只更新本文件的“进度看板”“偏差记录”和 ADR 状态，不改写历史决策。
