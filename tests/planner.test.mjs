@@ -259,3 +259,20 @@ test('updates and reorders pending steps', async () => {
   assert.equal(moved.steps[1].title, 'one-edited')
   assert.equal(moved.steps[1].index, 1)
 })
+
+test('changes the target session only before a step executes', async () => {
+  const store = fakeStore()
+  const runtime = {
+    ctx: { get: () => ({ prompt: async () => ({ accepted: true }) }) },
+    store: { get: async () => ({ id: 'srv-1', securityMode: 'safe-guard' }) },
+    jobs: { start: async () => ({ id: 'job-1' }) },
+    pool: {},
+  }
+  const planner = new Planner(store, runtime)
+  const plan = await planner.create({ name: 'reassign', serverId: 'srv-1', sessionId: 's1' })
+  const step = await planner.addStep(plan.id, { title: 'go', kind: 'prompt', prompt: 'a', trigger: { kind: 'manual' } })
+  const changed = await planner.changeSession(plan.id, 's2')
+  assert.equal(changed.sessionId, 's2')
+  await planner.confirm(plan.id, step.steps[0].id)
+  await assert.rejects(() => planner.changeSession(plan.id, 's3'))
+})

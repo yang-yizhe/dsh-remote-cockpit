@@ -268,6 +268,11 @@ export async function handleCockpitRpc(
       case 'plans.tick':
         await requireRuntime(runtime).plans.tick()
         return ok({ plans: await requireRuntime(runtime).plans.list() })
+      case 'plans.changeSession':
+        return ok({ plan: await requireRuntime(runtime).plans.changeSession(
+          String(payload?.planId ?? ''),
+          String(payload?.sessionId ?? ''),
+        ) })
       case 'plans.updateStep':
         return ok({ plan: await requireRuntime(runtime).plans.updateStep(
           String(payload?.planId ?? ''),

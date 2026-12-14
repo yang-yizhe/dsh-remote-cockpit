@@ -169,6 +169,18 @@ export class Planner {
     return { sent: true }
   }
 
+  async changeSession(planId: string, sessionId: string): Promise<Plan> {
+    const plan = await this.require(planId)
+    if (sessionId.trim().length === 0) throw new RpcError('cockpit/session-required', 'A target Session is required')
+    if (plan.steps.some((step) => step.status === 'sent' || step.status === 'running' || step.status === 'done' || step.status === 'failed')) {
+      throw new RpcError('cockpit/plan-started', 'This plan already has an executed step; its target Session is locked')
+    }
+    plan.sessionId = sessionId
+    plan.updatedAt = new Date().toISOString()
+    await this.store.put(plan)
+    return plan
+  }
+
   async updateStep(
     planId: string,
     stepId: string,

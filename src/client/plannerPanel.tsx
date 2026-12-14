@@ -443,6 +443,26 @@ export function PlannerPanel({
             </div>
           )}
 
+          <div style={row}>
+            <span style={label}>{t('targetSession')}</span>
+            {plan.steps.some((step) => step.status === 'sent' || step.status === 'running' || step.status === 'done' || step.status === 'failed') ? (
+              <span style={{ fontSize: 11, opacity: 0.65 }}>{sessionOptions.find((session) => session.id === plan.sessionId)?.title ?? plan.sessionId}</span>
+            ) : (
+              <select
+                style={{ ...input, minWidth: 180 }}
+                value={plan.sessionId}
+                onChange={(event) => void act('plans.changeSession', { planId: plan.id, sessionId: event.target.value })}
+              >
+                {sessionOptions.some((session) => session.id === plan.sessionId) ? null : (
+                  <option value={plan.sessionId}>{plan.sessionId}</option>
+                )}
+                {sessionOptions.map((session) => (
+                  <option key={session.id} value={session.id}>{session.title}</option>
+                ))}
+              </select>
+            )}
+          </div>
+
           <div style={{ ...row, justifyContent: 'space-between' }}>
             <div style={label}>{t('steps')}</div>
             <PlannerIconButton label={t('addStep')} disabled={busy} onClick={() => setShowAddStep((value) => !value)}>
@@ -477,7 +497,7 @@ export function PlannerPanel({
                       <PlannerIconButton
                         label={t('editStep')}
                         disabled={busy}
-                        onClick={() => startEdit(step)}
+                        onClick={() => { if (editingStepId === step.id) setEditingStepId(undefined); else startEdit(step) }}
                       >
                         <PencilIcon />
                       </PlannerIconButton>
@@ -607,7 +627,7 @@ export function PlannerPanel({
 
           <div style={{ ...row, borderTop: '1px solid rgba(127,127,127,.18)', paddingTop: 8, justifyContent: 'space-between' }}>
             <button style={button} disabled={busy} onClick={() => void act('plans.suggest', { planId: plan.id })}>{t('suggestSteps')}</button>
-            <button style={{ ...button, color: '#cf222e', borderColor: 'rgba(207,34,46,.45)' }} disabled={busy} onClick={() => void act('plans.delete', { planId: plan.id })}>{t('deletePlan')}</button>
+            <button style={{ ...button, color: '#cf222e', borderColor: 'rgba(207,34,46,.45)' }} disabled={busy} onClick={() => { if (window.confirm(t('deletePlanConfirm'))) void act('plans.delete', { planId: plan.id }) }}>{t('deletePlan')}</button>
           </div>
         </div>
       )}
