@@ -28,7 +28,10 @@
     "THIRD_PARTY_NOTICES.md",
     "PLAN.md",
     "DESIGN.md",
-    "LICENSE"
+    "LICENSE",
+    "assets",
+    "screenshots.json",
+    "market"
   ],
   "dsh": {
     "bundle": {

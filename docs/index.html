@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Remote Compute Cockpit — DSH 远程算力驾驶舱</title>
+  <meta name="description" content="在 DeepSeek Harness 内管理 SSH 服务器、GPU/CPU 遥测、持久任务、Prompt 规划、远程文件与 Jupyter。">
+  <style>
+    :root { color-scheme: dark; --bg:#0b0d12; --panel:#151922; --border:#2a3040; --text:#e6e9f0; --muted:#8b93a7; --green:#2da44e; --blue:#4c8dff; --amber:#bf8700; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; }
+    a { color:#79a8ff; text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    .wrap { width:min(1120px, calc(100% - 40px)); margin:0 auto; }
+    header { padding:64px 0 36px; }
+    .eyebrow { color:var(--green); font-size:13px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+    h1 { font-size:clamp(34px,5vw,58px); line-height:1.08; letter-spacing:-.03em; margin:12px 0 16px; }
+    h2 { font-size:26px; letter-spacing:-.02em; margin:0 0 12px; }
+    h3 { font-size:17px; margin:0 0 6px; }
+    p { color:#c7ccd8; margin:0 0 14px; }
+    .lead { font-size:19px; color:#d6dbe6; max-width:760px; }
+    .badges { display:flex; gap:8px; flex-wrap:wrap; margin:22px 0 0; }
+    .badge { border:1px solid var(--border); border-radius:999px; padding:4px 10px; font-size:12px; color:var(--muted); }
+    .badge strong { color:var(--text); }
+    .hero { border:1px solid var(--border); border-radius:16px; padding:14px; background:var(--panel); margin:36px 0 8px; }
+    .hero img { width:100%; height:auto; border-radius:10px; display:block; }
+    .note { color:var(--muted); font-size:12px; margin-top:10px; }
+    section { padding:38px 0; border-top:1px solid #1d2230; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px; }
+    .card { border:1px solid var(--border); border-radius:12px; padding:18px; background:var(--panel); }
+    .card p { color:var(--muted); font-size:14px; margin:0; }
+    .shots { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    .shots figure { margin:0; border:1px solid var(--border); border-radius:12px; overflow:hidden; background:var(--panel); }
+    .shots img { width:100%; display:block; }
+    .shots figcaption { padding:8px 12px; font-size:12px; color:var(--muted); }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    pre { background:#0f131b; border:1px solid var(--border); border-radius:10px; padding:14px; overflow:auto; color:#d7e0ef; font-size:13px; }
+    .actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:18px; }
+    .btn { display:inline-block; border:1px solid var(--border); border-radius:8px; padding:9px 14px; color:var(--text); font-weight:600; }
+    .btn.primary { background:var(--green); border-color:var(--green); color:#fff; }
+    footer { padding:34px 0 60px; color:var(--muted); font-size:13px; }
+    ul { color:#c7ccd8; padding-left:20px; }
+    li { margin:5px 0; }
+    @media (max-width:760px) { .shots { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">DeepSeek Harness Plugin · v0.1.0-rc.7</div>
+    <h1>远程算力，<br>装进 DSH 驾驶舱。</h1>
+    <p class="lead">SSH 服务器、GPU/CPU 遥测、持久任务、Prompt 规划、远程文件与 JupyterLab，全部在一个 DSH 面板里完成。不用在终端、监控、任务管理和聊天窗口之间来回切换。</p>
+    <div class="badges">
+      <span class="badge"><strong>npm</strong> dsh-remote-cockpit</span>
+      <span class="badge"><strong>DSH</strong> 0.3.0-rc.1</span>
+      <span class="badge"><strong>License</strong> MIT</span>
+      <span class="badge"><strong>Pre-release</strong> 不是 stable</span>
+    </div>
+    <div class="actions">
+      <a class="btn primary" href="https://www.npmjs.com/package/dsh-remote-cockpit">从 npm 安装</a>
+      <a class="btn" href="https://github.com/yang-yizhe/dsh-remote-cockpit/releases/tag/v0.1.0-rc.7">下载 v0.1.0-rc.7</a>
+      <a class="btn" href="https://github.com/yang-yizhe/dsh-remote-cockpit">GitHub 仓库</a>
+    </div>
+  </header>
+
+  <div class="hero">
+    <img src="assets/screenshots/monitor.png" alt="Remote Compute Cockpit Monitor">
+    <div class="note">Illustrative UI mockup with demo data. 真实界面以当前 DSH 主题为准。</div>
+  </div>
+
+  <section>
+    <h2>一个面板，覆盖完整远程闭环</h2>
+    <div class="grid">
+      <div class="card"><h3>🖥 SSH 连接</h3><p>粘贴 SSH 命令，密码/私钥/Agent/跳板机，TOFU host key，只读 / safe-guard / YOLO 安全模式。</p></div>
+      <div class="card"><h3>📈 监控</h3><p>CPU/GPU 全宽曲线，显存、温度、功耗、内存、数据盘、网络、容器 uptime。</p></div>
+      <div class="card"><h3>⏱ 后台任务</h3><p>tmux/nohup 持久任务，DSH 重启后可 reattach，日志/停止/重启/删除。</p></div>
+      <div class="card"><h3>🧭 规划</h3><p>Shell/Prompt 步骤、之后/失败/手动/定时/GPU 触发器，Markdown 导入，自动执行。</p></div>
+      <div class="card"><h3>📄 远程文件</h3><p>SFTP 浏览、面包屑、筛选、上传、新建目录、文本预览与编辑。</p></div>
+      <div class="card"><h3>🌐 隧道 / Jupyter</h3><p>本地与反向 SSH 隧道；连接后自动发现 Jupyter，右侧 browser tab 直接打开。</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>每个面板，都在右侧</h2>
+    <p>左侧驾驶舱负责全局；每个对话标题栏也有驾驶舱按钮，把 Monitor、Jobs、Planner、Remote files、Tunnel 放到右侧边栏，和对话一起看。</p>
+    <div class="shots">
+      <figure><img src="assets/screenshots/jobs.png" alt="Background jobs"><figcaption>Jobs — 持久任务与日志</figcaption></figure>
+      <figure><img src="assets/screenshots/planner.png" alt="Planner"><figcaption>Planner — 自动执行的步骤</figcaption></figure>
+      <figure><img src="assets/screenshots/files.png" alt="Remote files"><figcaption>Remote files — SFTP 浏览与编辑</figcaption></figure>
+      <figure><img src="assets/screenshots/jupyter.png" alt="JupyterLab"><figcaption>JupyterLab — 右侧 browser tab</figcaption></figure>
+    </div>
+    <div class="note">以上为演示用 mockup，未使用真实服务器、会话或凭据数据。</div>
+  </section>
+
+  <section>
+    <h2>安装</h2>
+    <p>要求 DSH <code>&gt;=0.3.0-rc.1 &lt;0.4.0</code>。不需要单独安装 Node.js。</p>
+<pre>dsh plugin --profile desktop add dsh-remote-cockpit</pre>
+    <p>或使用 GitHub Release tarball：</p>
+<pre>curl -L -o dsh-remote-cockpit.tgz \
+  https://github.com/yang-yizhe/dsh-remote-cockpit/releases/download/v0.1.0-rc.7/dsh-remote-cockpit-0.1.0-rc.7.tgz
+
+dsh plugin --profile desktop add file:$PWD/dsh-remote-cockpit.tgz</pre>
+    <p>安装后刷新 DSH：左侧出现「驾驶舱」，每个对话标题栏出现「驾驶舱」按钮。</p>
+  </section>
+
+  <section>
+    <h2>Jupyter 与文件</h2>
+    <ul>
+      <li>连接服务器后自动建立 Jupyter 隧道，默认 8888。</li>
+      <li>Remote files 右上角一键打开 JupyterLab。</li>
+      <li>点击远程文本文件，在右侧独立 Tab 中预览/编辑并保存。</li>
+      <li>反向隧道可把远端流量送到本机代理/VPN。</li>
+    </ul>
+    <img src="assets/cockpit-demo.gif" alt="Cockpit demo" style="width:100%;border:1px solid var(--border);border-radius:12px;margin-top:14px;">
+  </section>
+
+  <section>
+    <h2>安全边界</h2>
+    <ul>
+      <li>密码、passphrase、私钥不进入模型提示词、工具参数/结果或会话日志。</li>
+      <li>远端输出不可信，截断、脱敏，并标记 <code>[UNTRUSTED REMOTE OUTPUT]</code>。</li>
+      <li>隧道只绑 loopback；<code>/cockpit</code> RPC 仅 owner 可用。</li>
+      <li>不承诺防御同 OS 用户恶意进程。</li>
+      <li>默认内存凭据可跨插件重载，但退出 DSH 会清除；跨重启请用加密保险箱。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>发布门禁</h2>
+    <p>这是 <strong>v0.1.0-rc.7 pre-release</strong>。已实测真实 SSH、RTX 3080 Ti 遥测、远程执行、后台任务、JupyterLab、native 审批、SFTP 预览/编辑与进程级密码缓存。稳定版前仍需：多机并发/断线重连、5 分钟任务跨 DSH 重启、计划自动执行端到端、TensorBoard、多 GPU/无 GPU 主机。</p>
+    <div class="actions">
+      <a class="btn" href="https://github.com/yang-yizhe/dsh-remote-cockpit/blob/main/docs/RELEASE.md">发布清单</a>
+      <a class="btn" href="https://github.com/yang-yizhe/dsh-remote-cockpit/blob/main/docs/release-zh.md">中文发布介绍</a>
+      <a class="btn" href="https://github.com/yang-yizhe/dsh-remote-cockpit">GitHub</a>
+    </div>
+  </section>
+
+  <footer>
+    Remote Compute Cockpit · MIT · Illustrative screenshots use demo data only.
+  </footer>
+</div>
+</body>
+</html>

@@ -2,7 +2,7 @@
 
 DeepSeek Harness（DSH）的远程算力驾驶舱：SSH 服务器、GPU/CPU 实时监控、持久任务、Prompt 规划、远程文件、Jupyter，全部在 DSH 内完成。
 
-[English](./README.md) | [中文](./README.zh.md)
+[English](./README.md) | [中文](./README.zh.md) | [官网](https://yang-yizhe.github.io/dsh-remote-cockpit/)
 
 > 状态：`0.1.0-rc.7` 是 **GitHub Pre-release**，同时发布到 npm。真实服务器/GPU/Jupyter/native 审批/远程文件编辑已实测；多机、5 分钟任务重启、计划自动执行端到端仍是发布门禁。详见 [docs/RELEASE.md](./docs/RELEASE.md)。
 
@@ -17,6 +17,20 @@ DeepSeek Harness（DSH）的远程算力驾驶舱：SSH 服务器、GPU/CPU 实�
 7. **隧道**：本地 → 远端端口转发，以及远端 → 本机代理/VPN 的反向转发。
 
 左侧 **驾驶舱** 负责全局；每个对话标题栏还有 **驾驶舱** 按钮，把同一套面板放到右侧。
+
+## 界面截图
+
+以下都是 **演示用 mockup + 假数据**，不含真实服务器、会话或凭据。
+
+<img src="assets/screenshots/monitor.png" alt="Monitor CPU/GPU 曲线" width="100%">
+
+<img src="assets/screenshots/planner.png" alt="Planner 自动执行" width="100%">
+
+<img src="assets/screenshots/files.png" alt="Remote files 与 Jupyter 按钮" width="100%">
+
+<img src="assets/screenshots/jupyter.png" alt="右侧 JupyterLab" width="100%">
+
+![Cockpit 演示](assets/cockpit-demo.gif)
 
 ## 安装
 

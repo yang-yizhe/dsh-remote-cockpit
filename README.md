@@ -2,7 +2,7 @@
 
 Remote compute cockpit for DeepSeek Harness (DSH): SSH servers, live GPU/CPU telemetry, durable jobs, prompt plans, remote files, and Jupyter — without leaving DSH.
 
-[English](./README.md) | [中文](./README.zh.md)
+[English](./README.md) | [中文](./README.zh.md) | [Website](https://yang-yizhe.github.io/dsh-remote-cockpit/)
 
 ![Status](https://img.shields.io/badge/status-0.1.0--rc.7-orange)
 [![CI](https://github.com/yang-yizhe/dsh-remote-cockpit/actions/workflows/ci.yml/badge.svg)](https://github.com/yang-yizhe/dsh-remote-cockpit/actions/workflows/ci.yml)
@@ -21,6 +21,20 @@ One plugin for the whole remote loop:
 7. **Forward ports both ways**: local → remote web services, and remote → local proxy/VPN for reverse access.
 
 Everything is inside DSH: the left **Cockpit** panel for global work, and a per-conversation **Cockpit** tab on the right.
+
+## Screenshots
+
+All screenshots are **illustrative mockups with demo data**, not real server or session data.
+
+<img src="assets/screenshots/monitor.png" alt="Monitor with CPU/GPU charts" width="100%">
+
+<img src="assets/screenshots/planner.png" alt="Planner with automatic steps" width="100%">
+
+<img src="assets/screenshots/files.png" alt="Remote files with Jupyter button" width="100%">
+
+<img src="assets/screenshots/jupyter.png" alt="JupyterLab in the right sidebar" width="100%">
+
+![Cockpit demo](assets/cockpit-demo.gif)
 
 ## Install
 
