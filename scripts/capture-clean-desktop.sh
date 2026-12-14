@@ -4,7 +4,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-CAPTURE_HOME="$ROOT/.capture-home"
+CAPTURE_HOME="${TMPDIR:-/tmp}/dsh-capture-home"
 APP="/Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness"
 SOURCE_PROFILE="${DSH_SOURCE_PROFILE:-$HOME/.dsh/profiles/desktop}"
 OUT="$ROOT/assets/screenshots/right-sidebar-full.png"

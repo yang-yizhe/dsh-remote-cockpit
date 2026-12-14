@@ -7,6 +7,12 @@
 - Cockpit main panel with Monitor, Jobs, Planner, and Tunnel tabs.
 - Step 0 probes: SSH password auth, RPC round trip, browser tab, Session prompt, AES-256-GCM vault.
 
+## 0.1.0-rc.11
+
+- Keep desktop plugin active when `webServer` is absent (RPC mounts only when available).
+- Add the real right-sidebar full-app screenshot.
+- Website: features 3-column grid, screenshots 2-column 6-image grid, remove pre-release/mockup disclaimers.
+
 ## 0.1.0-rc.10
 
 - Add real screenshots for Monitor, Jobs, Planner, Remote files, and Tunnels from the clean DSH Web UI + demo SSH server.

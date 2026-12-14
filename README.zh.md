@@ -4,7 +4,7 @@ DeepSeek Harness（DSH）的远程算力驾驶舱：SSH 服务器、GPU/CPU 实�
 
 [English](./README.md) | [中文](./README.zh.md) | [官网](https://yang-yizhe.github.io/dsh-remote-cockpit/)
 
-> 状态：`0.1.0-rc.10` 是 **GitHub Pre-release**，同时发布到 npm。真实服务器/GPU/Jupyter/native 审批/远程文件编辑已实测；多机、5 分钟任务重启、计划自动执行端到端仍是发布门禁。详见 [docs/RELEASE.md](./docs/RELEASE.md)。
+> 状态：`0.1.0-rc.11` 是 **GitHub Pre-release**，同时发布到 npm。真实服务器/GPU/Jupyter/native 审批/远程文件编辑已实测；多机、5 分钟任务重启、计划自动执行端到端仍是发布门禁。详见 [docs/RELEASE.md](./docs/RELEASE.md)。
 
 ## 它能做什么
 
@@ -32,6 +32,8 @@ DeepSeek Harness（DSH）的远程算力驾驶舱：SSH 服务器、GPU/CPU 实�
 
 <img src="assets/screenshots/tunnel.png" alt="隧道" width="100%">
 
+<img src="assets/screenshots/right-sidebar-full.png" alt="右侧对话驾驶舱" width="100%">
+
 ![Cockpit 演示](assets/cockpit-demo.gif)
 
 ## 安装
@@ -54,7 +56,7 @@ dsh plugin --profile desktop add dsh-remote-cockpit@latest
 
 ```sh
 curl -L -o dsh-remote-cockpit.tgz \
-  https://github.com/yang-yizhe/dsh-remote-cockpit/releases/download/v0.1.0-rc.10/dsh-remote-cockpit-0.1.0-rc.10.tgz
+  https://github.com/yang-yizhe/dsh-remote-cockpit/releases/download/v0.1.0-rc.11/dsh-remote-cockpit-0.1.0-rc.11.tgz
 
 dsh plugin --profile desktop add file:$PWD/dsh-remote-cockpit.tgz
 ```

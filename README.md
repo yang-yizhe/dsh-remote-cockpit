@@ -4,7 +4,7 @@ Remote compute cockpit for DeepSeek Harness (DSH): SSH servers, live GPU/CPU tel
 
 [English](./README.md) | [中文](./README.zh.md) | [Website](https://yang-yizhe.github.io/dsh-remote-cockpit/)
 
-![Status](https://img.shields.io/badge/status-0.1.0--rc.10-orange)
+![Status](https://img.shields.io/badge/status-0.1.0--rc.11-orange)
 [![CI](https://github.com/yang-yizhe/dsh-remote-cockpit/actions/workflows/ci.yml/badge.svg)](https://github.com/yang-yizhe/dsh-remote-cockpit/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/yang-yizhe/dsh-remote-cockpit?include_prereleases)](https://github.com/yang-yizhe/dsh-remote-cockpit/releases)
 
@@ -36,6 +36,8 @@ Real DSH Web UI running against the local demo SSH server. Demo data only; no re
 
 <img src="assets/screenshots/tunnel.png" alt="Tunnels" width="100%">
 
+<img src="assets/screenshots/right-sidebar-full.png" alt="Right-sidebar Cockpit" width="100%">
+
 ![Cockpit demo](assets/cockpit-demo.gif)
 
 ## Install
@@ -60,7 +62,7 @@ Use this to pin a build or when npm is unavailable:
 
 ```sh
 curl -L -o dsh-remote-cockpit.tgz \
-  https://github.com/yang-yizhe/dsh-remote-cockpit/releases/download/v0.1.0-rc.10/dsh-remote-cockpit-0.1.0-rc.10.tgz
+  https://github.com/yang-yizhe/dsh-remote-cockpit/releases/download/v0.1.0-rc.11/dsh-remote-cockpit-0.1.0-rc.11.tgz
 
 dsh plugin --profile desktop add file:$PWD/dsh-remote-cockpit.tgz
 ```

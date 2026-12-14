@@ -26,7 +26,7 @@
     .hero img { width:100%; height:auto; border-radius:10px; display:block; }
     .note { color:var(--muted); font-size:12px; margin-top:10px; }
     section { padding:38px 0; border-top:1px solid #1d2230; }
-    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px; }
+    .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
     .card { border:1px solid var(--border); border-radius:12px; padding:18px; background:var(--panel); }
     .card p { color:var(--muted); font-size:14px; margin:0; }
     .shots { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
@@ -41,31 +41,31 @@
     footer { padding:34px 0 60px; color:var(--muted); font-size:13px; }
     ul { color:#c7ccd8; padding-left:20px; }
     li { margin:5px 0; }
+    @media (max-width:900px) { .grid { grid-template-columns:repeat(2,1fr); } }
     @media (max-width:760px) { .shots { grid-template-columns:1fr; } }
+    @media (max-width:600px) { .grid { grid-template-columns:1fr; } }
   </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div class="eyebrow">DeepSeek Harness Plugin · v0.1.0-rc.10</div>
+    <div class="eyebrow">DeepSeek Harness Plugin · v0.1.0-rc.11</div>
     <h1>远程算力，<br>装进 DSH 驾驶舱。</h1>
     <p class="lead">SSH 服务器、GPU/CPU 遥测、持久任务、Prompt 规划、远程文件与 JupyterLab，全部在一个 DSH 面板里完成。不用在终端、监控、任务管理和聊天窗口之间来回切换。</p>
     <div class="badges">
       <span class="badge"><strong>npm</strong> dsh-remote-cockpit</span>
       <span class="badge"><strong>DSH</strong> 0.3.0-rc.1</span>
       <span class="badge"><strong>License</strong> MIT</span>
-      <span class="badge"><strong>Pre-release</strong> 不是 stable</span>
     </div>
     <div class="actions">
       <a class="btn primary" href="https://www.npmjs.com/package/dsh-remote-cockpit">从 npm 安装</a>
-      <a class="btn" href="https://github.com/yang-yizhe/dsh-remote-cockpit/releases/tag/v0.1.0-rc.10">下载 v0.1.0-rc.10</a>
+      <a class="btn" href="https://github.com/yang-yizhe/dsh-remote-cockpit/releases/tag/v0.1.0-rc.11">下载 v0.1.0-rc.11</a>
       <a class="btn" href="https://github.com/yang-yizhe/dsh-remote-cockpit">GitHub 仓库</a>
     </div>
   </header>
 
   <div class="hero">
     <img src="assets/screenshots/monitor.png" alt="Remote Compute Cockpit Monitor">
-    <div class="note">Illustrative UI mockup with demo data. 真实界面以当前 DSH 主题为准。</div>
   </div>
 
   <section>
@@ -82,9 +82,9 @@
 
   <section>
     <h2>真实界面，演示数据</h2>
-    <p>以下截图和 GIF 来自实际运行的 DSH Web UI 和本地 demo SSH server，不是手绘 mockup。只有假的 GPU/CPU/任务数据，不含真实服务器或会话。</p>
     <div class="shots">
       <figure><img src="assets/screenshots/monitor.png" alt="Monitor"><figcaption>监控 · CPU/GPU 实时曲线</figcaption></figure>
+      <figure><img src="assets/screenshots/right-sidebar-full.png" alt="Right-sidebar Cockpit"><figcaption>右侧对话驾驶舱 · 完整 App</figcaption></figure>
       <figure><img src="assets/screenshots/jobs.png" alt="Background jobs"><figcaption>任务 · 持久后台任务</figcaption></figure>
       <figure><img src="assets/screenshots/planner.png" alt="Planner"><figcaption>规划 · 自动执行的步骤</figcaption></figure>
       <figure><img src="assets/screenshots/files.png" alt="Remote files"><figcaption>文件 · SFTP 浏览</figcaption></figure>
@@ -99,7 +99,7 @@
 <pre>dsh plugin --profile desktop add dsh-remote-cockpit</pre>
     <p>或使用 GitHub Release tarball：</p>
 <pre>curl -L -o dsh-remote-cockpit.tgz \
-  https://github.com/yang-yizhe/dsh-remote-cockpit/releases/download/v0.1.0-rc.10/dsh-remote-cockpit-0.1.0-rc.10.tgz
+  https://github.com/yang-yizhe/dsh-remote-cockpit/releases/download/v0.1.0-rc.11/dsh-remote-cockpit-0.1.0-rc.11.tgz
 
 dsh plugin --profile desktop add file:$PWD/dsh-remote-cockpit.tgz</pre>
     <p>安装后刷新 DSH：左侧出现「驾驶舱」，每个对话标题栏出现「驾驶舱」按钮。</p>
@@ -129,7 +129,7 @@ dsh plugin --profile desktop add file:$PWD/dsh-remote-cockpit.tgz</pre>
 
   <section>
     <h2>发布门禁</h2>
-    <p>这是 <strong>v0.1.0-rc.10 pre-release</strong>。已实测真实 SSH、RTX 3080 Ti 遥测、远程执行、后台任务、JupyterLab、native 审批、SFTP 预览/编辑与进程级密码缓存。稳定版前仍需：多机并发/断线重连、5 分钟任务跨 DSH 重启、计划自动执行端到端、TensorBoard、多 GPU/无 GPU 主机。</p>
+    <p>已实测真实 SSH、RTX 3080 Ti 遥测、远程执行、后台任务、JupyterLab、native 审批、SFTP 预览/编辑与进程级密码缓存。后续继续补：多机并发/断线重连、5 分钟任务跨 DSH 重启、计划自动执行端到端、TensorBoard、多 GPU/无 GPU 主机。</p>
     <div class="actions">
       <a class="btn" href="https://github.com/yang-yizhe/dsh-remote-cockpit/blob/main/docs/RELEASE.md">发布清单</a>
       <a class="btn" href="https://github.com/yang-yizhe/dsh-remote-cockpit/blob/main/docs/release-zh.md">中文发布介绍</a>
@@ -138,7 +138,7 @@ dsh plugin --profile desktop add file:$PWD/dsh-remote-cockpit.tgz</pre>
   </section>
 
   <footer>
-    Remote Compute Cockpit · MIT · Illustrative screenshots use demo data only.
+    Remote Compute Cockpit · MIT
   </footer>
 </div>
 </body>
