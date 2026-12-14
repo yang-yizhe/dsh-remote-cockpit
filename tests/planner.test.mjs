@@ -92,7 +92,7 @@ test('at trigger becomes ready on tick', async () => {
   assert.equal(before.steps[1].status, 'pending')
   await planner.tick()
   const after = await planner.get(plan.id)
-  assert.equal(after.steps[1].status, 'ready')
+  assert.equal(after.steps[1].status, 'sent')
 })
 
 test('after-failure trigger recovers after a failed step', async () => {
@@ -275,4 +275,27 @@ test('changes the target session only before a step executes', async () => {
   assert.equal(changed.sessionId, 's2')
   await planner.confirm(plan.id, step.steps[0].id)
   await assert.rejects(() => planner.changeSession(plan.id, 's3'))
+})
+
+test('scheduled steps at a past time auto-send without Auto-Pilot', async () => {
+  const store = fakeStore()
+  const prompts = []
+  const runtime = {
+    ctx: { get: () => ({ prompt: async (request) => { prompts.push(request); return { accepted: true } } }) },
+    store: { get: async () => ({ id: 'srv-1', securityMode: 'safe-guard' }) },
+    jobs: { start: async () => ({ id: 'job-1' }) },
+    pool: {},
+  }
+  const planner = new Planner(store, runtime)
+  const plan = await planner.create({ name: 'scheduled', serverId: 'srv-1', sessionId: 's1' })
+  await planner.addStep(plan.id, {
+    title: 'nightly',
+    kind: 'prompt',
+    prompt: 'run the nightly eval',
+    trigger: { kind: 'at', at: new Date(Date.now() - 1000).toISOString() },
+  })
+  await planner.tick()
+  assert.equal(prompts.length, 1)
+  assert.match(prompts[0].content[0].text, /nightly eval/)
+  assert.equal((await planner.get(plan.id)).steps[0].status, 'sent')
 })

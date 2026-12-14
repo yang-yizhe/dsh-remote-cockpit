@@ -163,6 +163,8 @@ export function PlannerPanel({
   const [holdSec, setHoldSec] = useState(30)
   const [maxSteps, setMaxSteps] = useState(2)
   const [showAddStep, setShowAddStep] = useState(false)
+  const [newTargetMode, setNewTargetMode] = useState(false)
+  const [newTargetWorkspace, setNewTargetWorkspace] = useState('')
   const [editingStepId, setEditingStepId] = useState<string | undefined>(undefined)
   const [editTitle, setEditTitle] = useState('')
   const [editKind, setEditKind] = useState<'shell' | 'prompt'>('prompt')
@@ -336,20 +338,28 @@ export function PlannerPanel({
 
   const changeTargetSession = async (value: string) => {
     if (plan === undefined) return
-    if (value !== '__new__') {
-      await act('plans.changeSession', { planId: plan.id, sessionId: value })
+    if (value === '__new__') {
+      const cwd = sessionOptions.find((session) => session.id === plan.sessionId)?.cwd
+      setNewTargetWorkspace(cwd ?? workspacePaths[0] ?? '')
+      setNewTargetMode(true)
       return
     }
-    const cwd = sessionOptions.find((session) => session.id === plan.sessionId)?.cwd
-    if (cwd === undefined) {
+    setNewTargetMode(false)
+    await act('plans.changeSession', { planId: plan.id, sessionId: value })
+  }
+
+  const createTargetSession = async () => {
+    if (plan === undefined) return
+    if (newTargetWorkspace.length === 0) {
       setNotice(t('chooseWorkspace'))
       return
     }
     setBusy(true)
     setNotice('')
     try {
-      const created = await createSessionInWorkspace(cwd)
+      const created = await createSessionInWorkspace(newTargetWorkspace)
       await call('plans.changeSession', { planId: plan.id, sessionId: created })
+      setNewTargetMode(false)
       await refresh()
     } catch (error: unknown) {
       setNotice(error instanceof Error ? error.message : String(error))
@@ -474,7 +484,7 @@ export function PlannerPanel({
             ) : (
               <select
                 style={{ ...input, minWidth: 200 }}
-                value={plan.sessionId}
+                value={newTargetMode ? '__new__' : plan.sessionId}
                 onChange={(event) => void changeTargetSession(event.target.value)}
               >
                 <option value="__new__">＋ {t('newSession')}</option>
@@ -495,6 +505,17 @@ export function PlannerPanel({
               </select>
             )}
           </div>
+          {newTargetMode && (
+            <div style={row}>
+              <span style={label}>{t('newSessionWorkspace')}</span>
+              <select style={{ ...input, minWidth: 180 }} value={newTargetWorkspace} onChange={(event) => setNewTargetWorkspace(event.target.value)}>
+                <option value="">{t('chooseWorkspace')}</option>
+                {workspacePaths.map((path) => <option key={path} value={path}>{path}</option>)}
+              </select>
+              <button style={button} disabled={busy} onClick={() => void createTargetSession()}>{t('createAndUse')}</button>
+              <button style={button} disabled={busy} onClick={() => setNewTargetMode(false)}>{t('cancel')}</button>
+            </div>
+          )}
 
           <div style={{ ...row, justifyContent: 'space-between' }}>
             <div style={label}>{t('steps')}</div>

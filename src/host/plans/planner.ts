@@ -439,6 +439,40 @@ export class Planner {
           await this.store.put(plan)
           changed = false
         }
+        // A step scheduled with an absolute time runs automatically when due,
+        // even when Auto-Pilot is off. Prompt confirmation uses queue mode, so
+        // a busy target Session receives it after its current turn.
+        const scheduled = plan.steps.find((step) => step.status === 'ready' && step.trigger.kind === 'at')
+        if (scheduled !== undefined && plan.status === 'running') {
+          try {
+            if (scheduled.kind === 'prompt') {
+              await this.confirm(plan.id, scheduled.id)
+              await this.audit(plan.serverId, `[scheduled] prompt ${scheduled.title}`)
+            } else {
+              const server = await this.runtime.store.get(plan.serverId)
+              const verdict = server === undefined
+                ? { action: 'deny' as const, reason: 'Server missing' }
+                : classifyCommand(server.securityMode, scheduled.command ?? '')
+              if (verdict.action !== 'allow') {
+                plan.autopilot.armed = false
+                plan.autopilot.pauseReason = verdict.reason
+                plan.status = 'paused'
+                changed = true
+              } else {
+                await this.run(plan.id, scheduled.id)
+                await this.audit(plan.serverId, `[scheduled] ${scheduled.command ?? ''}`)
+              }
+            }
+            changed = false
+          } catch (error: unknown) {
+            plan.autopilot.armed = false
+            plan.autopilot.pauseReason = error instanceof Error ? error.message : String(error)
+            plan.status = 'paused'
+            changed = true
+          }
+          break
+        }
+
         if (plan.mode === 'autopilot' && plan.autopilot.armed && plan.status === 'running') {
           if (plan.autopilot.stepsRun >= plan.autopilot.maxSteps) {
             plan.autopilot.armed = false
