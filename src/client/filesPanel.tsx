@@ -160,6 +160,7 @@ export function FilesPanel({
   online,
   active,
   openRemoteFile,
+  openJupyter,
 }: {
   call: Call
   t: Translate
@@ -168,6 +169,7 @@ export function FilesPanel({
   online: boolean
   active: boolean
   openRemoteFile: (serverId: string, path: string, title: string) => Promise<void>
+  openJupyter: (serverId: string) => Promise<void>
 }) {
   const [path, setPath] = useState('')
   const [entries, setEntries] = useState<Entry[]>([])

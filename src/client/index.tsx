@@ -535,7 +535,7 @@ function EmptyState({ title, text, chipText }: { title: string; text: string; ch
 const TAB_KEY = 'cockpit.activeTab'
 const KNOWN_TABS: TabId[] = ['monitor', 'jobs', 'planner', 'files', 'tunnel']
 
-function CockpitPanel({ call, t, sessionOptions, openUrl, openRemoteFile, createSessionInWorkspace, initialTab }: { call: Call; t: Translate; sessionOptions: Array<{ id: string; title: string; cwd?: string }>; openUrl: (url: string) => Promise<void>; openRemoteFile: (serverId: string, path: string, title: string) => Promise<void>; createSessionInWorkspace: (path: string) => Promise<string>; initialTab?: TabId }) {
+function CockpitPanel({ call, t, sessionOptions, openUrl, openRemoteFile, openJupyter, createSessionInWorkspace, initialTab }: { call: Call; t: Translate; sessionOptions: Array<{ id: string; title: string; cwd?: string }>; openUrl: (url: string) => Promise<void>; openRemoteFile: (serverId: string, path: string, title: string) => Promise<void>; openJupyter: (serverId: string) => Promise<void>; createSessionInWorkspace: (path: string) => Promise<string>; initialTab?: TabId }) {
   const [active, setActiveState] = useState<TabId>(() => {
     try {
       if (initialTab !== undefined) return initialTab
@@ -655,6 +655,7 @@ function CockpitPanel({ call, t, sessionOptions, openUrl, openRemoteFile, create
             online={servers.selected?.connection === 'online'}
             active={active === 'files'}
             openRemoteFile={openRemoteFile}
+            openJupyter={openJupyter}
           />
         </section>
       )}
@@ -698,6 +699,10 @@ export function apply(ctx: any): void {
       }))
   }
   const uiWorkspace = ctx.get('uiWorkspace')
+  const openJupyter = async (serverId: string): Promise<void> => {
+    const result = await call('tunnels.jupyter', { serverId })
+    await openUrl(result.url)
+  }
   const createSessionInWorkspace = async (path: string): Promise<string> => {
     const workspace = await call('workspaces.resolve', { path })
     if (uiWorkspace?.connectWorkspace === undefined) throw new Error('Workspace navigation is unavailable')
@@ -737,7 +742,7 @@ export function apply(ctx: any): void {
         name: 'main',
         key: 'cockpit',
         locale: NS,
-        inject: () => ({ call, t, sessionOptions: sessionOptions(), openUrl, openRemoteFile, createSessionInWorkspace }),
+        inject: () => ({ call, t, sessionOptions: sessionOptions(), openUrl, openRemoteFile, openJupyter, createSessionInWorkspace }),
       },
       CockpitPanel,
     ),
@@ -789,7 +794,7 @@ export function apply(ctx: any): void {
         name: 'sidebar.right.pane.tab',
         key: 'dsh-remote-cockpit',
         locale: NS,
-        inject: () => ({ call, t, sessionOptions: sessionOptions(), openUrl, openRemoteFile, createSessionInWorkspace, initialTab: 'files' }),
+        inject: () => ({ call, t, sessionOptions: sessionOptions(), openUrl, openRemoteFile, openJupyter, createSessionInWorkspace, initialTab: 'files' }),
       },
       CockpitPanel,
     ),

@@ -145,6 +145,7 @@ export async function handleCockpitRpc(
         if (Object.keys(secret).length > 0) await active.secrets.set(id, secret)
         rememberModes(active, [record])
         await active.pool.connect(record, secret)
+        void ensureJupyter(active, id).catch(() => undefined)
         return ok(summaryFor(active, record))
       }
       case 'servers.disconnect': {
@@ -178,6 +179,7 @@ export async function handleCockpitRpc(
         })
         const secret = await active.secrets.get(id)
         await active.pool.connect(record, secret)
+        void ensureJupyter(active, id).catch(() => undefined)
         return ok(summaryFor(active, record))
       }
       case 'metrics.get': {
@@ -396,6 +398,16 @@ export async function handleCockpitRpc(
         })
         return ok(result)
       }
+      case 'tunnels.jupyter': {
+        const active = requireRuntime(runtime)
+        const id = String(payload?.serverId ?? '')
+        if (active.pool.status(id).connection !== 'online') {
+          throw new RpcError('cockpit/not-connected', 'Connect the server before opening Jupyter')
+        }
+        const jupyter = await ensureJupyter(active, id)
+        if (jupyter === undefined) throw new RpcError('cockpit/jupyter-not-found', 'No Jupyter server was found on this host')
+        return ok(jupyter)
+      }
       case 'tunnels.list':
         return ok({ tunnels: requireRuntime(runtime).tunnels.list() })
       case 'tunnels.discover': {
@@ -477,6 +489,20 @@ export async function handleCockpitRpc(
     if (error instanceof SshParseError) return err('cockpit/parse-failed', error.message)
     return err('cockpit/request-failed', error instanceof Error ? error.message : String(error))
   }
+}
+
+async function ensureJupyter(active: CockpitRuntime, serverId: string): Promise<any | undefined> {
+  const services = await discoverServices(active.pool, serverId)
+  const jupyter = services.find((service) => service.kind === 'jupyter')
+  if (jupyter === undefined) return undefined
+  let tunnel = active.tunnels.list().find(
+    (candidate) => candidate.serverId === serverId && candidate.remotePort === jupyter.port,
+  )
+  if (tunnel === undefined) tunnel = await active.tunnels.open(serverId, jupyter.port)
+  const base = tunnel.url.replace(/\/$/, '')
+  const path = (jupyter.path ?? '/').startsWith('/') ? (jupyter.path ?? '/') : `/${jupyter.path}`
+  const url = jupyter.token === undefined ? tunnel.url : `${base}${path}?token=${encodeURIComponent(jupyter.token)}`
+  return { ...tunnel, url }
 }
 
 function requireRuntime(runtime: CockpitRuntime | undefined): CockpitRuntime {
