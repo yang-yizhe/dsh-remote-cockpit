@@ -269,7 +269,7 @@ export class Planner {
     if (plan.sessionId.length === 0) throw new RpcError('cockpit/session-required', 'Open a Session before confirming a prompt')
     const controller = this.runtime.ctx.get('sessionController')
     if (controller === undefined) throw new RpcError('cockpit/session-unavailable', 'sessionController is unavailable')
-    const prompt = template(step.prompt ?? '', plan, step)
+    const prompt = `${template(step.prompt ?? '', plan, step)}\n\n[Planner] When this step is finished, call plan_report_step with planId="${plan.id}", stepId="${step.id}", success=true and a short summary. On failure use success=false. Do not start the next plan step yourself.`
     await controller.prompt(
       {
         requestId: randomUUID(),

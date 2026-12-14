@@ -290,7 +290,7 @@ function planGetStatusTool(runtime: CockpitRuntime) {
 function planAddStepTool(runtime: CockpitRuntime) {
   return jsonTool(
     'plan_add_step',
-    'Append one step to an existing Cockpit plan. Prompt steps carry a prompt for the user to confirm later; shell steps carry a remote command. The step is shown in the Cockpit and is never executed automatically.',
+    'Append one step to an existing Cockpit plan. Ready steps execute automatically; a manual trigger waits for the user. Prompt steps carry a prompt, shell steps a remote command.',
     {
       type: 'object',
       properties: {
