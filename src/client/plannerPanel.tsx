@@ -152,8 +152,8 @@ export function PlannerPanel({
   const [holdSec, setHoldSec] = useState(30)
   const [showAddStep, setShowAddStep] = useState(false)
   const [showCreatePlan, setShowCreatePlan] = useState(false)
-  const [newTargetMode, setNewTargetMode] = useState(false)
-  const [newTargetWorkspace, setNewTargetWorkspace] = useState('')
+  const [targetWorkspace, setTargetWorkspace] = useState('')
+  const [targetSession, setTargetSession] = useState('')
   const [editingStepId, setEditingStepId] = useState<string | undefined>(undefined)
   const [editTitle, setEditTitle] = useState('')
   const [editKind, setEditKind] = useState<'shell' | 'prompt'>('prompt')
@@ -202,9 +202,18 @@ export function PlannerPanel({
   const plan = plans.find((candidate) => candidate.id === selected)
 
   useEffect(() => {
-    setNewTargetMode(false)
     if (plan !== undefined && plan.steps.length === 0) setShowAddStep(true)
   }, [plan?.id])
+
+  const targetLocked = plan?.steps.some((step) => step.status === 'sent' || step.status === 'running' || step.status === 'done' || step.status === 'failed') === true
+  const targetSessions = sessionOptions.filter((session) => (session.cwd ?? t('defaultWorkspace')) === targetWorkspace)
+
+  useEffect(() => {
+    if (plan === undefined) return
+    const cwd = sessionOptions.find((session) => session.id === plan.sessionId)?.cwd ?? workspacePaths[0] ?? ''
+    setTargetWorkspace(cwd)
+    setTargetSession(plan.sessionId)
+  }, [plan?.id, plan?.sessionId])
 
   const createPlan = async () => {
     setCreateError('')
@@ -337,35 +346,39 @@ export function PlannerPanel({
   }
 
   const changeTargetSession = async (value: string) => {
-    if (plan === undefined) return
+    if (plan === undefined || targetLocked) return
+    setTargetSession(value)
+    setNotice('')
     if (value === '__new__') {
-      const cwd = sessionOptions.find((session) => session.id === plan.sessionId)?.cwd
-      setNewTargetWorkspace(cwd ?? workspacePaths[0] ?? '')
-      setNewTargetMode(true)
+      if (targetWorkspace.length === 0) {
+        setNotice(t('chooseWorkspace'))
+        return
+      }
+      setBusy(true)
+      try {
+        const created = await createSessionInWorkspace(targetWorkspace)
+        await call('plans.changeSession', { planId: plan.id, sessionId: created })
+        setTargetSession(created)
+        await refresh()
+      } catch (error: unknown) {
+        setNotice(error instanceof Error ? error.message : String(error))
+      } finally {
+        setBusy(false)
+      }
       return
     }
-    setNewTargetMode(false)
     await act('plans.changeSession', { planId: plan.id, sessionId: value })
   }
 
-  const createTargetSession = async () => {
-    if (plan === undefined) return
-    if (newTargetWorkspace.length === 0) {
-      setNotice(t('chooseWorkspace'))
+  const changeTargetWorkspace = async (nextWorkspace: string) => {
+    setTargetWorkspace(nextWorkspace)
+    const sessions = sessionOptions.filter((session) => (session.cwd ?? t('defaultWorkspace')) === nextWorkspace)
+    if (sessions.length === 0) {
+      setTargetSession('')
       return
     }
-    setBusy(true)
-    setNotice('')
-    try {
-      const created = await createSessionInWorkspace(newTargetWorkspace)
-      await call('plans.changeSession', { planId: plan.id, sessionId: created })
-      setNewTargetMode(false)
-      await refresh()
-    } catch (error: unknown) {
-      setNotice(error instanceof Error ? error.message : String(error))
-    } finally {
-      setBusy(false)
-    }
+    if (plan === undefined || targetLocked) return
+    await changeTargetSession(sessions[0]!.id)
   }
 
   const act = async (method: string, payload: Record<string, unknown>) => {
@@ -455,44 +468,29 @@ export function PlannerPanel({
 
           <div style={row}>
             <span style={label}>{t('targetSession')}</span>
-            {plan.steps.some((step) => step.status === 'sent' || step.status === 'running' || step.status === 'done' || step.status === 'failed') ? (
-              <span style={{ fontSize: 11, opacity: 0.65 }}>{sessionOptions.find((session) => session.id === plan.sessionId)?.title ?? plan.sessionId}</span>
-            ) : (
-              <select
-                style={{ ...input, minWidth: 200 }}
-                value={newTargetMode ? '__new__' : plan.sessionId}
-                onChange={(event) => void changeTargetSession(event.target.value)}
-              >
-                <option value="__new__">＋ {t('newSession')}</option>
-                {sessionOptions.some((session) => session.id === plan.sessionId) ? null : (
-                  <option value={plan.sessionId}>{plan.sessionId}</option>
-                )}
-                {Object.entries(
-                  sessionOptions.reduce<Record<string, Array<{ id: string; title: string }>>>((groups, session) => {
-                    const group = session.cwd ?? t('defaultWorkspace')
-                    ;(groups[group] ??= []).push(session)
-                    return groups
-                  }, {}),
-                ).map(([group, sessions]) => (
-                  <optgroup key={group} label={group}>
-                    {sessions.map((session) => <option key={session.id} value={session.id}>{session.title}</option>)}
-                  </optgroup>
-                ))}
-              </select>
-            )}
+            <select
+              style={{ ...input, minWidth: 180 }}
+              value={targetWorkspace}
+              disabled={targetLocked}
+              onChange={(event) => void changeTargetWorkspace(event.target.value)}
+            >
+              <option value="">{t('chooseWorkspace')}</option>
+              {workspacePaths.map((path) => <option key={path} value={path}>{path}</option>)}
+            </select>
+            <select
+              style={{ ...input, minWidth: 200 }}
+              value={targetSession}
+              disabled={targetLocked}
+              onChange={(event) => void changeTargetSession(event.target.value)}
+            >
+              <option value="">{t('chooseSession')}</option>
+              <option value="__new__">＋ {t('newSession')}</option>
+              {targetSession !== '' && !targetSessions.some((session) => session.id === targetSession) && targetSession !== '__new__' ? (
+                <option value={targetSession}>{targetSession}</option>
+              ) : null}
+              {targetSessions.map((session) => <option key={session.id} value={session.id}>{session.title}</option>)}
+            </select>
           </div>
-          {newTargetMode && (
-            <div style={row}>
-              <span style={label}>{t('newSessionWorkspace')}</span>
-              <select style={{ ...input, minWidth: 180 }} value={newTargetWorkspace} onChange={(event) => setNewTargetWorkspace(event.target.value)}>
-                <option value="">{t('chooseWorkspace')}</option>
-                {workspacePaths.map((path) => <option key={path} value={path}>{path}</option>)}
-              </select>
-              <button style={button} disabled={busy} onClick={() => void createTargetSession()}>{t('createAndUse')}</button>
-              <button style={button} disabled={busy} onClick={() => setNewTargetMode(false)}>{t('cancel')}</button>
-            </div>
-          )}
-
           <div style={{ ...row, justifyContent: 'space-between' }}>
             <div style={label}>{t('steps')}</div>
             <PlannerIconButton label={t('addStep')} disabled={busy} onClick={() => setShowAddStep((value) => !value)}>
