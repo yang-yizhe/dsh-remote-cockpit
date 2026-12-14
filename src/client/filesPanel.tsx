@@ -188,16 +188,30 @@ export function FilesPanel({
   const [filter, setFilter] = useState('')
   const [showFilter, setShowFilter] = useState(false)
   const uploadRef = useRef<HTMLInputElement>(null)
+  const cacheRef = useRef(new Map<string, { path: string; entries: Entry[]; at: number }>())
 
-  const load = async (target: string) => {
+  const load = async (target: string, force = false) => {
     if (serverId === undefined) return
+    const key = target.length === 0 ? '~' : target
+    const cached = cacheRef.current.get(key)
+    if (!force && cached !== undefined && Date.now() - cached.at < 30_000) {
+      setPath(cached.path)
+      setEntries(cached.entries)
+      setBusy(false)
+      setError('')
+      return
+    }
     setBusy(true)
     setError('')
     setFile(undefined)
     try {
       const result = await call('files.list', { serverId, path: target })
-      setPath(String(result?.path ?? target))
-      setEntries(result?.entries ?? [])
+      const resolvedPath = String(result?.path ?? target)
+      const nextEntries: Entry[] = result?.entries ?? []
+      cacheRef.current.set(key, { path: resolvedPath, entries: nextEntries, at: Date.now() })
+      cacheRef.current.set(resolvedPath, { path: resolvedPath, entries: nextEntries, at: Date.now() })
+      setPath(resolvedPath)
+      setEntries(nextEntries)
     } catch (caught: unknown) {
       setError(caught instanceof Error ? caught.message : String(caught))
     } finally {
@@ -294,7 +308,7 @@ export function FilesPanel({
       </div>
 
       <div style={row}>
-        <IconButton label={t('refresh')} disabled={busy || !online} onClick={() => void load(path)}><RefreshIcon /></IconButton>
+        <IconButton label={t('refresh')} disabled={busy || !online} onClick={() => void load(path, true)}><RefreshIcon /></IconButton>
         <IconButton label={t('newFolder')} disabled={busy || !online} onClick={() => void newFolder()}><FolderPlusIcon /></IconButton>
         <IconButton label={t('upload')} disabled={busy || !online} onClick={() => uploadRef.current?.click()}><UploadIcon /></IconButton>
         <input

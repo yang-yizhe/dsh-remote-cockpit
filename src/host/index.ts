@@ -491,18 +491,39 @@ export async function handleCockpitRpc(
   }
 }
 
+const jupyterCache = new Map<string, { value: any; at: number }>()
+const jupyterPending = new Map<string, Promise<any | undefined>>()
+const JUPYTER_TTL_MS = 5 * 60_000
+
 async function ensureJupyter(active: CockpitRuntime, serverId: string): Promise<any | undefined> {
-  const services = await discoverServices(active.pool, serverId)
-  const jupyter = services.find((service) => service.kind === 'jupyter')
-  if (jupyter === undefined) return undefined
-  let tunnel = active.tunnels.list().find(
-    (candidate) => candidate.serverId === serverId && candidate.remotePort === jupyter.port,
-  )
-  if (tunnel === undefined) tunnel = await active.tunnels.open(serverId, jupyter.port)
-  const base = tunnel.url.replace(/\/$/, '')
-  const path = (jupyter.path ?? '/').startsWith('/') ? (jupyter.path ?? '/') : `/${jupyter.path}`
-  const url = jupyter.token === undefined ? tunnel.url : `${base}${path}?token=${encodeURIComponent(jupyter.token)}`
-  return { ...tunnel, url }
+  const cached = jupyterCache.get(serverId)
+  if (cached !== undefined && Date.now() - cached.at < JUPYTER_TTL_MS &&
+      active.tunnels.list().some((tunnel) => tunnel.id === cached.value.id)) {
+    return cached.value
+  }
+  const pending = jupyterPending.get(serverId)
+  if (pending !== undefined) return pending
+  const task = (async () => {
+    const services = await discoverServices(active.pool, serverId)
+    const jupyter = services.find((service) => service.kind === 'jupyter')
+    if (jupyter === undefined) return undefined
+    let tunnel = active.tunnels.list().find(
+      (candidate) => candidate.serverId === serverId && candidate.remotePort === jupyter.port,
+    )
+    if (tunnel === undefined) tunnel = await active.tunnels.open(serverId, jupyter.port)
+    const base = tunnel.url.replace(/\/$/, '')
+    const path = (jupyter.path ?? '/').startsWith('/') ? (jupyter.path ?? '/') : `/${jupyter.path}`
+    const url = jupyter.token === undefined ? tunnel.url : `${base}${path}?token=${encodeURIComponent(jupyter.token)}`
+    const value = { ...tunnel, url }
+    jupyterCache.set(serverId, { value, at: Date.now() })
+    return value
+  })()
+  jupyterPending.set(serverId, task)
+  try {
+    return await task
+  } finally {
+    jupyterPending.delete(serverId)
+  }
 }
 
 function requireRuntime(runtime: CockpitRuntime | undefined): CockpitRuntime {
