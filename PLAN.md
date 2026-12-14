@@ -906,7 +906,7 @@ export interface PlanStep {
 
 ### 步骤 10：受控 Auto-Pilot 与 AI 辅助规划
 
-**状态**：已完成（核心状态机与单测）。arm/disarm、步数预算、重启 safetyReset、killAll、自动 Prompt/Shell、异常暂停、审计与 AI 补全提示均实现；真实 UI 解锁、live 发送、pause/kill 实操列为 v0.1 发布前门禁。记录见 [`dsh-remote-cockpit/docs/step10.md`](./dsh-remote-cockpit/docs/step10.md)。
+**状态**：历史步骤。Auto-Pilot 开关已在后续版本移除；计划现在默认自动执行 ready 步骤，manual 触发器保留，kill switch 保留。
 
 **目标**：在用户明确解锁的前提下，让计划自动接力；异常时立即停，不失控。
 

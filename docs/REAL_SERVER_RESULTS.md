@@ -31,7 +31,7 @@ GPU：NVIDIA GeForce RTX 3080 Ti 12 GiB，驱动 580.105.08
 - 真实 Jupyter/TensorBoard 隧道与 Web frame
 - tmux 5 分钟任务 + DSH 重启恢复
 - Planner/Co-Pilot 真实发送
-- Auto-Pilot live 解锁/pause/kill
+- 计划自动执行 / pause / kill 实操
 - 10 分钟遥测稳定性
 
 ## 结论

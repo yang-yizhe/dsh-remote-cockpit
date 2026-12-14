@@ -131,7 +131,7 @@ docs/          detail page, step acceptance records, release gates
 
 - Product design: [DESIGN.md](./DESIGN.md)
 - Step-by-step delivery plan: [PLAN.md](./PLAN.md)
-- Per-step evidence: `docs/step2.md` … `docs/step10.md`, `docs/spikes.md`
+- Per-step evidence: `docs/step2.md` … `docs/step11.md`, `docs/spikes.md`
 - Release gates: [docs/RELEASE.md](./docs/RELEASE.md)
 
 ## License

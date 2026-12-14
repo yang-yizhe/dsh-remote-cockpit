@@ -97,7 +97,7 @@ bash scripts/e2e-install.sh
 
 - 设计书：[DESIGN.md](./DESIGN.md)
 - 执行规划：[PLAN.md](./PLAN.md)
-- 分步验收：`docs/step2.md` … `docs/step10.md`、`docs/spikes.md`
+- 分步验收：`docs/step2.md` … `docs/step11.md`、`docs/spikes.md`
 - 发布门禁：[docs/RELEASE.md](./docs/RELEASE.md)
 
 ## License

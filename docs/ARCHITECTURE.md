@@ -11,7 +11,7 @@ Host (Cordis plugin)
   ├─ Redactor           exact secrets + credential-shape patterns
   ├─ Telemetry          one aggregate probe per 2.5 s, 120-point history
   ├─ JobManager         tmux/nohup, cockpit_jobs persistence, logs/stop/restart
-  ├─ Planner            cockpit_plans, triggers, Co-Pilot, controlled Auto-Pilot
+  ├─ Planner            cockpit_plans, triggers, triggers, automatic step execution
   └─ TunnelManager      loopback listener → ssh2.forwardOut → remote port
 ```
 
@@ -21,4 +21,4 @@ Security invariants:
 2. Remote output is untrusted, bounded, redacted, and labelled.
 3. `/cockpit` is owner-only; tunnels bind loopback only.
 4. All timers, servers, listeners, and subscribers are owned by `ctx.effect`.
-5. Auto-Pilot is off by default and resets when the Host restarts.
+5. Ready steps execute automatically; manual triggers and the kill switch bound execution.
