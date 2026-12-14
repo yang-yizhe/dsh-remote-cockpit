@@ -312,3 +312,44 @@ test('scheduled steps at a past time auto-send without Auto-Pilot', async () => 
   assert.match(prompts[0].content[0].text, /nightly eval/)
   assert.equal((await planner.get(plan.id)).steps[0].status, 'sent')
 })
+
+test('adding a step after the plan finished reopens it', async () => {
+  const store = fakeStore()
+  const runtime = {
+    ctx: { get: () => ({ prompt: async () => ({ accepted: true }) }) },
+    store: { get: async () => ({ id: 'srv-1', securityMode: 'safe-guard' }) },
+    jobs: { start: async () => ({ id: 'job-1' }) },
+    pool: {},
+  }
+  const planner = new Planner(store, runtime)
+  const plan = await planner.create({ name: 'reopen', serverId: 'srv-1', sessionId: 's1' })
+  const first = await planner.addStep(plan.id, { title: 'one', kind: 'prompt', prompt: 'a', trigger: { kind: 'manual' } })
+  await planner.confirm(plan.id, first.steps[0].id)
+  await planner.report(plan.id, first.steps[0].id, true)
+  assert.equal((await planner.get(plan.id)).status, 'done')
+  const reopened = await planner.addStep(plan.id, {
+    title: 'later',
+    kind: 'prompt',
+    prompt: 'b',
+    trigger: { kind: 'at', at: new Date(Date.now() + 60000).toISOString() },
+  })
+  assert.equal(reopened.status, 'running')
+})
+
+test('resumes a paused plan', async () => {
+  const store = fakeStore()
+  const runtime = {
+    ctx: { get: () => ({ prompt: async () => ({ accepted: true }) }) },
+    store: { get: async () => ({ id: 'srv-1', securityMode: 'safe-guard' }) },
+    jobs: { start: async () => ({ id: 'job-1' }) },
+    pool: {},
+  }
+  const planner = new Planner(store, runtime)
+  const plan = await planner.create({ name: 'resume', serverId: 'srv-1', sessionId: 's1' })
+  await planner.addStep(plan.id, { title: 'x', kind: 'prompt', prompt: 'x', trigger: { kind: 'manual' } })
+  await planner.killAll()
+  assert.equal((await planner.get(plan.id)).status, 'paused')
+  const resumed = await planner.resume(plan.id)
+  assert.equal(resumed.status, 'running')
+  assert.equal(resumed.autopilot.pauseReason, undefined)
+})

@@ -464,6 +464,9 @@ export function PlannerPanel({
             {plan.autopilot?.pauseReason !== undefined && (
               <span style={{ fontSize: 11, opacity: 0.65 }}>{plan.autopilot.pauseReason}</span>
             )}
+            {plan.status === 'paused' && (
+              <button style={button} disabled={busy} onClick={() => void act('plans.resume', { planId: plan.id })}>{t('resumePlan')}</button>
+            )}
           </div>
 
           <div style={row}>

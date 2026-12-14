@@ -260,6 +260,8 @@ export async function handleCockpitRpc(
         return ok({ plan: await requireRuntime(runtime).plans.arm(String(payload?.planId ?? ''), Number(payload?.maxSteps) || 2) })
       case 'plans.disarm':
         return ok({ plan: await requireRuntime(runtime).plans.disarm(String(payload?.planId ?? '')) })
+      case 'plans.resume':
+        return ok({ plan: await requireRuntime(runtime).plans.resume(String(payload?.planId ?? '')) })
       case 'plans.killAll':
         await requireRuntime(runtime).plans.killAll()
         return ok({ stopped: true })
@@ -500,7 +502,6 @@ export function apply(ctx: any): void {
     ctx,
   }
   runtime.plans = new Planner(new PlanStore(ctx), runtime)
-  void runtime.plans.safetyReset().catch(() => undefined)
   registerTools(ctx, runtime)
   const timer = setInterval(() => {
     void runtime.plans.tick().catch((error: unknown) => {

@@ -99,7 +99,8 @@ export class Planner {
       updatedAt: now,
     }
     plan.steps.push(step)
-    plan.status = plan.status === 'draft' ? 'running' : plan.status
+    // Adding a step always reopens a finished plan; paused plans stay paused.
+    plan.status = plan.status === 'paused' ? 'paused' : 'running'
     plan.updatedAt = now
     await this.store.put(plan)
     return plan
@@ -122,6 +123,15 @@ export class Planner {
   async disarm(planId: string): Promise<Plan> {
     const plan = await this.require(planId)
     plan.autopilot.armed = false
+    plan.updatedAt = new Date().toISOString()
+    await this.store.put(plan)
+    return plan
+  }
+
+  async resume(planId: string): Promise<Plan> {
+    const plan = await this.require(planId)
+    plan.status = 'running'
+    plan.autopilot.pauseReason = undefined
     plan.updatedAt = new Date().toISOString()
     await this.store.put(plan)
     return plan
@@ -377,8 +387,13 @@ export class Planner {
     try {
       const plans = await this.list()
       for (const plan of plans) {
-        if (plan.status !== 'running') continue
         let changed = false
+        const hasPending = plan.steps.some((step) => step.status === 'pending' || step.status === 'ready')
+        if ((plan.status === 'done' || plan.status === 'failed') && hasPending) {
+          plan.status = 'running'
+          changed = true
+        }
+        if (plan.status !== 'running') continue
         for (const step of plan.steps) {
           if (step.status === 'running' && step.jobId !== undefined) {
             try {
