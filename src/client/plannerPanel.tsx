@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Plan, PlanStep } from '../shared/models.ts'
 
 type Call = (method: string, payload?: unknown) => Promise<any>
@@ -87,6 +87,15 @@ function UpIcon() {
 function DownIcon() {
   return <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 10 6 6 6-6"/></svg>
 }
+function RefreshIcon() {
+  return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+}
+function PauseIcon() {
+  return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M9 5v14M15 5v14"/></svg>
+}
+function ImportIcon() {
+  return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v11"/><path d="m8 10 4 4 4-4"/><path d="M4 17v3h16v-3"/></svg>
+}
 function TrashIcon() {
   return <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11v5M14 11v5"/></svg>
 }
@@ -105,6 +114,86 @@ function triggerLabel(trigger: PlanStep['trigger']): string {
     return Number.isNaN(date.getTime()) ? 'at' : `at ${date.toLocaleString()}`
   }
   return trigger.kind
+}
+
+interface ImportedStep {
+  title: string
+  kind: 'prompt' | 'shell'
+  body: string
+  trigger: PlanStep['trigger']
+}
+
+const IMPORT_TEMPLATE = `# My plan
+
+## Train
+kind: shell
+trigger: manual
+
+python train.py
+
+## Analyze
+kind: prompt
+trigger: after-success
+
+Read eval.log and summarize the accuracy.
+`
+
+function parseTrigger(value: string): PlanStep['trigger'] {
+  const trimmed = value.trim()
+  if (trimmed === 'manual' || trimmed === 'after-failure' || trimmed === 'after-success') return { kind: trimmed }
+  if (trimmed.startsWith('at ')) {
+    const date = new Date(trimmed.slice(3))
+    if (!Number.isNaN(date.getTime())) return { kind: 'at', at: date.toISOString() }
+  }
+  throw new Error(`Unknown trigger: ${value}`)
+}
+
+function parsePlanMarkdown(text: string): { name?: string; steps: ImportedStep[] } {
+  const lines = text.replace(/\r\n/g, '\n').split('\n')
+  let name: string | undefined
+  const steps: ImportedStep[] = []
+  let current: { title: string; kind: 'prompt' | 'shell'; trigger: PlanStep['trigger']; body: string[] } | undefined
+  let stage: 'meta' | 'body' = 'meta'
+
+  const flush = () => {
+    if (current === undefined) return
+    steps.push({ title: current.title, kind: current.kind, body: current.body.join('\n').trim(), trigger: current.trigger })
+    current = undefined
+  }
+
+  for (const line of lines) {
+    if (line.startsWith('# ') && name === undefined && current === undefined) {
+      name = line.slice(2).trim()
+      continue
+    }
+    if (line.startsWith('## ')) {
+      flush()
+      current = { title: line.slice(3).trim(), kind: 'prompt', trigger: { kind: 'after-success' }, body: [] }
+      stage = 'meta'
+      continue
+    }
+    if (current === undefined) continue
+    if (stage === 'meta') {
+      if (line.trim().length === 0) {
+        stage = 'body'
+        continue
+      }
+      if (line.toLowerCase().startsWith('kind:')) {
+        const value = line.slice(5).trim()
+        if (value !== 'prompt' && value !== 'shell') throw new Error(`Unknown kind: ${value}`)
+        current.kind = value
+        continue
+      }
+      if (line.toLowerCase().startsWith('trigger:')) {
+        current.trigger = parseTrigger(line.slice(8))
+        continue
+      }
+      stage = 'body'
+    }
+    current.body.push(line)
+  }
+  flush()
+  return { ...(name === undefined ? {} : { name }), steps }
 }
 
 const stepColor = (status: PlanStep['status']): string =>
@@ -152,6 +241,9 @@ export function PlannerPanel({
   const [holdSec, setHoldSec] = useState(30)
   const [showAddStep, setShowAddStep] = useState(false)
   const [showCreatePlan, setShowCreatePlan] = useState(false)
+  const [showImport, setShowImport] = useState(false)
+  const [importError, setImportError] = useState('')
+  const importRef = useRef<HTMLInputElement>(null)
   const [targetWorkspace, setTargetWorkspace] = useState('')
   const [targetSession, setTargetSession] = useState('')
   const [editingStepId, setEditingStepId] = useState<string | undefined>(undefined)
@@ -381,6 +473,60 @@ export function PlannerPanel({
     await changeTargetSession(sessions[0]!.id)
   }
 
+  const downloadTemplate = () => {
+    const blob = new Blob([IMPORT_TEMPLATE], { type: 'text/markdown' })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = 'cockpit-plan-template.md'
+    anchor.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const importFile = async (file: File) => {
+    setImportError('')
+    setBusy(true)
+    try {
+      const parsed = parsePlanMarkdown(await file.text())
+      if (parsed.steps.length === 0) throw new Error(t('importEmpty'))
+      let targetPlanId = plan?.id
+      if (targetPlanId === undefined) {
+        if (serverId === undefined) throw new Error(t('selectServerFirst'))
+        if (workspace.length === 0) throw new Error(t('chooseWorkspace'))
+        if (sessionId.length === 0) throw new Error(t('chooseSession'))
+        let targetSessionId = sessionId
+        if (targetSessionId === '__new__') {
+          targetSessionId = await createSessionInWorkspace(workspace)
+          setSessionId(targetSessionId)
+        }
+        const created = await call('plans.create', {
+          name: (parsed.name ?? newName).trim() || 'Imported plan',
+          serverId,
+          sessionId: targetSessionId,
+        })
+        targetPlanId = created.plan.id
+        setSelected(targetPlanId)
+      }
+      for (const step of parsed.steps) {
+        await call('plans.addStep', {
+          planId: targetPlanId,
+          title: step.title,
+          kind: step.kind,
+          ...(step.kind === 'shell' ? { command: step.body } : { prompt: step.body }),
+          trigger: step.trigger,
+        })
+      }
+      setShowImport(false)
+      setNotice(t('importDone'))
+      await refresh()
+    } catch (error: unknown) {
+      setImportError(error instanceof Error ? error.message : String(error))
+    } finally {
+      setBusy(false)
+      if (importRef.current !== null) importRef.current.value = ''
+    }
+  }
+
   const act = async (method: string, payload: Record<string, unknown>) => {
     setBusy(true)
     setNotice('')
@@ -398,11 +544,36 @@ export function PlannerPanel({
     <section style={box}>
       <div style={row}>
         <span style={{ fontSize: 15, fontWeight: 600 }}>{t('plannerTitle')}</span>
-        <button style={button} disabled={busy} onClick={() => setShowCreatePlan((value) => !value)}>＋ {t('newPlan')}</button>
-        <button style={button} disabled={busy} onClick={() => void refresh()}>{t('refresh')}</button>
-        <button style={button} disabled={busy} onClick={() => void act('plans.killAll', {})}>{t('killAll')}</button>
+        <PlannerIconButton label={t('newPlan')} disabled={busy} onClick={() => setShowCreatePlan((value) => !value)}><PlusIcon /></PlannerIconButton>
+        <PlannerIconButton label={t('refresh')} disabled={busy} onClick={() => void refresh()}><RefreshIcon /></PlannerIconButton>
+        <PlannerIconButton label={t('killAll')} disabled={busy} onClick={() => void act('plans.killAll', {})}><PauseIcon /></PlannerIconButton>
+        <PlannerIconButton label={t('importPlan')} disabled={busy} onClick={() => setShowImport((value) => !value)}><ImportIcon /></PlannerIconButton>
         {notice.length > 0 && <span style={{ fontSize: 11, opacity: 0.75 }}>{notice}</span>}
       </div>
+
+      {showImport && (
+        <div style={createCard}>
+          <div style={label}>{t('importPlan')}</div>
+          <div style={hintText}>{t('importHint')}</div>
+          <pre style={{ margin: 0, padding: 8, border: '1px solid rgba(127,127,127,.2)', borderRadius: 6, maxHeight: 150, overflow: 'auto', fontSize: 11, whiteSpace: 'pre-wrap' }}>{IMPORT_TEMPLATE}</pre>
+          <div style={row}>
+            <button style={button} disabled={busy} onClick={downloadTemplate}>{t('downloadTemplate')}</button>
+            <button style={button} disabled={busy} onClick={() => importRef.current?.click()}>{t('chooseFile')}</button>
+            <button style={button} disabled={busy} onClick={() => setShowImport(false)}>{t('cancel')}</button>
+          </div>
+          <input
+            ref={importRef}
+            type="file"
+            accept=".md,.markdown,.txt,text/markdown,text/plain"
+            hidden
+            onChange={(event) => {
+              const chosen = event.target.files?.[0]
+              if (chosen !== undefined) void importFile(chosen)
+            }}
+          />
+          {importError.length > 0 && <div style={errorText}>{importError}</div>}
+        </div>
+      )}
 
       {showCreatePlan && (
         <div style={createCard}>

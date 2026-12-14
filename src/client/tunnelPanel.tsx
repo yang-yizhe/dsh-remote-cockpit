@@ -67,7 +67,7 @@ export function TunnelPanel({
   const [tunnels, setTunnels] = useState<Tunnel[]>([])
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
-  const [manualPort, setManualPort] = useState('')
+  const [manualPort, setManualPort] = useState('8888')
   const [previewUrl, setPreviewUrl] = useState('')
   const [tunnelUrls, setTunnelUrls] = useState<Record<string, string>>({})
   const [reversePort, setReversePort] = useState('')
