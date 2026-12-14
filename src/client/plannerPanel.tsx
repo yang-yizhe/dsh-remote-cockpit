@@ -213,6 +213,7 @@ export function PlannerPanel({
   const plan = plans.find((candidate) => candidate.id === selected)
 
   useEffect(() => {
+    setNewTargetMode(false)
     if (plan !== undefined && plan.steps.length === 0) setShowAddStep(true)
   }, [plan?.id])
 
