@@ -510,16 +510,19 @@ export function ServerBar({ t, state }: { t: Translate; state: ServerState }) {
           {state.servers.map((server) => (
             <option key={server.id} value={server.id}>
               {server.alias} · {server.connection}
-              {server.latencyMs === undefined ? '' : ` · ${server.latencyMs} ms`}
             </option>
           ))}
         </select>
+        {selected?.latencyMs !== undefined && <span style={{ fontSize: 12, opacity: 0.7 }}>{selected.latencyMs} ms</span>}
         <BarIconButton
           label={connected ? t('disconnect') : t('connect')}
           disabled={state.busy || selected === undefined}
           onClick={() => { if (selected) { if (connected) void state.disconnect(selected.id); else void state.connect(selected.id) } }}
         >
           <PowerIcon />
+        </BarIconButton>
+        <BarIconButton label={t('measureLatency')} disabled={state.busy || selected === undefined || !connected} onClick={() => { if (selected) void state.ping(selected.id) }}>
+          <GaugeIcon />
         </BarIconButton>
         <BarIconButton label={t('addServer')} disabled={state.busy} onClick={state.openAdd}>
           <PlusIcon />
@@ -529,10 +532,6 @@ export function ServerBar({ t, state }: { t: Translate; state: ServerState }) {
         </BarIconButton>
         <BarIconButton label={t('delete')} disabled={state.busy || selected === undefined} onClick={() => { if (selected) void state.remove(selected.id) }}>
           <TrashIcon />
-        </BarIconButton>
-        {selected?.latencyMs !== undefined && <span style={{ fontSize: 12, opacity: 0.7 }}>{selected.latencyMs} ms</span>}
-        <BarIconButton label={t('measureLatency')} disabled={state.busy || selected === undefined || !connected} onClick={() => { if (selected) void state.ping(selected.id) }}>
-          <GaugeIcon />
         </BarIconButton>
       </div>
 
