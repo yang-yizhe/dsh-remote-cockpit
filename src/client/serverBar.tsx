@@ -513,7 +513,7 @@ export function ServerBar({ t, state }: { t: Translate; state: ServerState }) {
           {state.servers.length === 0 && <option value="">{t('noServers')}</option>}
           {state.servers.map((server) => (
             <option key={server.id} value={server.id}>
-              {server.alias}
+              {server.connection === 'online' ? '🟢 ' : ''}{server.alias}
             </option>
           ))}
         </select>
