@@ -39,7 +39,8 @@ test('plan confirms a prompt through sessionController and advances', async () =
   await planner.addStep(plan.id, { title: 'Step 2', kind: 'prompt', prompt: 'continue' })
 
   const confirmed = await planner.confirm(plan.id, withFirst.steps[0].id)
-  assert.equal(confirmed.prompt, 'analyze demo')
+  assert.match(confirmed.prompt, /^analyze demo/)
+  assert.match(confirmed.prompt, /plan_report_step/)
   assert.equal(prompts.length, 1)
   assert.equal(prompts[0].sessionId, 'session-1')
   assert.equal(confirmed.plan.steps[0].status, 'sent')
