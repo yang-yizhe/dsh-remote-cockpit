@@ -154,10 +154,10 @@ test('gpu-idle trigger requires the hold time', async () => {
   assert.equal((await planner.get(plan.id)).steps[1].status, 'pending')
   await new Promise((resolve) => setTimeout(resolve, 1100))
   await planner.tick()
-  assert.equal((await planner.get(plan.id)).steps[1].status, 'ready')
+  assert.equal((await planner.get(plan.id)).steps[1].status, 'sent')
 })
 
-test('auto-pilot confirms a ready prompt and respects the step budget', async () => {
+test('plans auto-send ready prompts without an arming step', async () => {
   const store = fakeStore()
   const prompts = []
   const runtime = {
@@ -169,17 +169,29 @@ test('auto-pilot confirms a ready prompt and respects the step budget', async ()
   const planner = new Planner(store, runtime)
   const plan = await planner.create({ name: 'auto', serverId: 'srv-1', sessionId: 's1' })
   await planner.addStep(plan.id, { title: 'go', kind: 'prompt', prompt: 'auto prompt', trigger: { kind: 'after-success' } })
-  await planner.arm(plan.id, 1)
   await planner.tick()
   assert.equal(prompts.length, 1)
   const after = await planner.get(plan.id)
   assert.equal(after.steps[0].status, 'sent')
   assert.equal(after.autopilot.stepsRun, 1)
+  assert.equal(after.status, 'running')
+})
+
+test('manual trigger is not auto-consumed', async () => {
+  const store = fakeStore()
+  const prompts = []
+  const runtime = {
+    ctx: { get: () => ({ prompt: async (request) => { prompts.push(request); return { accepted: true } } }) },
+    store: { get: async () => ({ id: 'srv-1', securityMode: 'safe-guard' }) },
+    jobs: { start: async () => ({ id: 'job-1' }) },
+    pool: {},
+  }
+  const planner = new Planner(store, runtime)
+  const plan = await planner.create({ name: 'manual', serverId: 'srv-1', sessionId: 's1' })
+  await planner.addStep(plan.id, { title: 'hold', kind: 'prompt', prompt: 'wait', trigger: { kind: 'manual' } })
   await planner.tick()
-  const paused = await planner.get(plan.id)
-  assert.equal(paused.autopilot.armed, false)
-  assert.equal(paused.status, 'paused')
-  assert.match(paused.autopilot.pauseReason, /budget/i)
+  assert.equal(prompts.length, 0)
+  assert.equal((await planner.get(plan.id)).steps[0].status, 'ready')
 })
 
 test('safety reset disarms plans after a host restart', async () => {

@@ -473,52 +473,52 @@ export class Planner {
           break
         }
 
-        if (plan.mode === 'autopilot' && plan.autopilot.armed && plan.status === 'running') {
-          if (plan.autopilot.stepsRun >= plan.autopilot.maxSteps) {
-            plan.autopilot.armed = false
-            plan.autopilot.pauseReason = 'Step budget reached'
-            plan.status = 'paused'
-            changed = true
-          } else {
-            const ready = plan.steps.find((step) => step.status === 'ready' && step.trigger.kind !== 'manual')
-            if (ready !== undefined) {
-              try {
-                if (ready.kind === 'prompt') {
-                  const confirmed = await this.confirm(plan.id, ready.id)
-                  confirmed.plan.autopilot.stepsRun += 1
-                  confirmed.plan.updatedAt = new Date().toISOString()
-                  await this.store.put(confirmed.plan)
-                  await this.audit(plan.serverId, `[auto] prompt ${ready.title}`)
-                  changed = false
-                } else {
-                  const server = await this.runtime.store.get(plan.serverId)
-                  const verdict = server === undefined
-                    ? { action: 'deny' as const, reason: 'Server missing' }
-                    : classifyCommand(server.securityMode, ready.command ?? '')
-                  if (verdict.action !== 'allow') {
-                    plan.autopilot.armed = false
-                    plan.autopilot.pauseReason = verdict.reason
-                    plan.status = 'paused'
-                    changed = true
-                  } else {
-                    const ran = await this.run(plan.id, ready.id)
-                    ran.autopilot.stepsRun += 1
-                    ran.updatedAt = new Date().toISOString()
-                    await this.store.put(ran)
-                    await this.audit(plan.serverId, `[auto] ${ready.command ?? ''}`)
-                    changed = false
-                  }
-                }
-              } catch (error: unknown) {
+        // Plans execute ready steps automatically. A manual trigger is the
+        // explicit exception; scheduled steps were handled above.
+        const ready = plan.steps.find((step) => step.status === 'ready' && step.trigger.kind !== 'manual')
+        if (ready !== undefined && plan.status === 'running') {
+          try {
+            const nextRun = (plan.autopilot?.stepsRun ?? 0) + 1
+            if (nextRun > 50) {
+              plan.autopilot.armed = false
+              plan.autopilot.pauseReason = 'Safety limit reached'
+              plan.status = 'paused'
+              changed = true
+            } else if (ready.kind === 'prompt') {
+              const confirmed = await this.confirm(plan.id, ready.id)
+              confirmed.plan.autopilot.stepsRun = nextRun
+              confirmed.plan.updatedAt = new Date().toISOString()
+              await this.store.put(confirmed.plan)
+              await this.audit(plan.serverId, `[auto] prompt ${ready.title}`)
+              changed = false
+            } else {
+              const server = await this.runtime.store.get(plan.serverId)
+              const verdict = server === undefined
+                ? { action: 'deny' as const, reason: 'Server missing' }
+                : classifyCommand(server.securityMode, ready.command ?? '')
+              if (verdict.action !== 'allow') {
                 plan.autopilot.armed = false
-                plan.autopilot.pauseReason = error instanceof Error ? error.message : String(error)
+                plan.autopilot.pauseReason = verdict.reason
                 plan.status = 'paused'
                 changed = true
+              } else {
+                const ran = await this.run(plan.id, ready.id)
+                ran.autopilot.stepsRun = nextRun
+                ran.updatedAt = new Date().toISOString()
+                await this.store.put(ran)
+                await this.audit(plan.serverId, `[auto] ${ready.command ?? ''}`)
+                changed = false
               }
-              break
             }
+          } catch (error: unknown) {
+            plan.autopilot.armed = false
+            plan.autopilot.pauseReason = error instanceof Error ? error.message : String(error)
+            plan.status = 'paused'
+            changed = true
           }
+          break
         }
+
         if (changed) {
           plan.updatedAt = new Date().toISOString()
           await this.store.put(plan)

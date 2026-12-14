@@ -91,33 +91,6 @@ function TrashIcon() {
   return <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11v5M14 11v5"/></svg>
 }
 
-function AutoSwitch({ on, busy, onToggle }: { on: boolean; busy: boolean; onToggle: () => void }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      disabled={busy}
-      onClick={onToggle}
-      style={{
-        width: 34,
-        height: 18,
-        borderRadius: 9,
-        border: '1px solid ' + (on ? '#2da44e' : 'rgba(127,127,127,.45)'),
-        background: on ? 'rgba(45,164,78,.35)' : 'rgba(127,127,127,.15)',
-        padding: 1,
-        cursor: busy ? 'default' : 'pointer',
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: on ? 'flex-end' : 'flex-start',
-        transition: 'background .15s ease',
-      }}
-    >
-      <span style={{ width: 14, height: 14, borderRadius: 7, background: on ? '#2da44e' : 'rgba(127,127,127,.75)', display: 'block' }} />
-    </button>
-  )
-}
-
 function toLocalInput(iso: string | undefined): string {
   if (iso === undefined) return ''
   const date = new Date(iso)
@@ -177,7 +150,6 @@ export function PlannerPanel({
   const [gpuIndex, setGpuIndex] = useState(0)
   const [minFreeMiB, setMinFreeMiB] = useState(20000)
   const [holdSec, setHoldSec] = useState(30)
-  const [maxSteps, setMaxSteps] = useState(2)
   const [showAddStep, setShowAddStep] = useState(false)
   const [showCreatePlan, setShowCreatePlan] = useState(false)
   const [newTargetMode, setNewTargetMode] = useState(false)
@@ -471,43 +443,15 @@ export function PlannerPanel({
 
       {plan !== undefined && (
         <div style={card}>
-          <div style={{ ...row, justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          <div style={row}>
             <div>
               <div style={{ fontWeight: 600 }}>{plan.name}</div>
               <div style={{ fontSize: 11, opacity: 0.5 }}>{plan.status} · {plan.steps.length} {t('steps')}</div>
             </div>
-            <div style={{ ...row, gap: 6 }}>
-              <span style={{ fontSize: 11, opacity: plan.autopilot?.armed === true ? 0.9 : 0.45 }}>{t('autoPilot')}</span>
-              <AutoSwitch
-                on={plan.autopilot?.armed === true}
-                busy={busy}
-                onToggle={() => {
-                  if (plan.autopilot?.armed === true) void act('plans.disarm', { planId: plan.id })
-                  else if (window.confirm(t('armConfirm'))) void act('plans.arm', { planId: plan.id, maxSteps })
-                }}
-              />
-              {plan.autopilot?.armed === true ? (
-                <span style={{ fontSize: 10, opacity: 0.55 }}>{plan.autopilot.stepsRun}/{plan.autopilot.maxSteps}</span>
-              ) : (
-                <input
-                  style={{ ...input, width: 48, padding: '3px 5px' }}
-                  type="number"
-                  min={1}
-                  max={20}
-                  value={maxSteps}
-                  title={t('maxSteps')}
-                  onChange={(event) => setMaxSteps(Number(event.target.value))}
-                />
-              )}
-            </div>
+            {plan.autopilot?.pauseReason !== undefined && (
+              <span style={{ fontSize: 11, opacity: 0.65 }}>{plan.autopilot.pauseReason}</span>
+            )}
           </div>
-
-          {plan.autopilot?.armed === true && (
-            <div style={hintText}>
-              {t('plannerHelpOn')}
-              {plan.autopilot?.pauseReason === undefined ? '' : ` · ${plan.autopilot.pauseReason}`}
-            </div>
-          )}
 
           <div style={row}>
             <span style={label}>{t('targetSession')}</span>
