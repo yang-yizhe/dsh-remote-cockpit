@@ -397,7 +397,7 @@ const select: CSSProperties = {
   fontSize: 13,
 }
 const serverButton: CSSProperties = {
-  width: 120,
+  width: 108,
   height: 30,
   boxSizing: 'border-box',
   display: 'inline-flex',
@@ -416,8 +416,9 @@ const serverMenu: CSSProperties = {
   position: 'absolute',
   top: 'calc(100% + 4px)',
   left: 0,
-  minWidth: 180,
-  maxWidth: 260,
+  width: 108,
+  minWidth: 108,
+  maxWidth: 108,
   maxHeight: 240,
   overflow: 'auto',
   zIndex: 100,
