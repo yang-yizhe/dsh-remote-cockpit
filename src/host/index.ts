@@ -268,6 +268,24 @@ export async function handleCockpitRpc(
       case 'plans.tick':
         await requireRuntime(runtime).plans.tick()
         return ok({ plans: await requireRuntime(runtime).plans.list() })
+      case 'plans.updateStep':
+        return ok({ plan: await requireRuntime(runtime).plans.updateStep(
+          String(payload?.planId ?? ''),
+          String(payload?.stepId ?? ''),
+          {
+            ...(typeof payload?.title === 'string' ? { title: payload.title } : {}),
+            ...(payload?.kind === 'shell' || payload?.kind === 'prompt' ? { kind: payload.kind } : {}),
+            ...(typeof payload?.prompt === 'string' ? { prompt: payload.prompt } : {}),
+            ...(typeof payload?.command === 'string' ? { command: payload.command } : {}),
+            ...(payload?.trigger === undefined ? {} : { trigger: payload.trigger }),
+          },
+        ) })
+      case 'plans.moveStep':
+        return ok({ plan: await requireRuntime(runtime).plans.moveStep(
+          String(payload?.planId ?? ''),
+          String(payload?.stepId ?? ''),
+          Number(payload?.direction) === -1 ? -1 : 1,
+        ) })
       case 'plans.deleteStep':
         return ok({ plan: await requireRuntime(runtime).plans.deleteStep(String(payload?.planId ?? ''), String(payload?.stepId ?? '')) })
       case 'plans.delete':

@@ -169,6 +169,58 @@ export class Planner {
     return { sent: true }
   }
 
+  async updateStep(
+    planId: string,
+    stepId: string,
+    input: { title?: string; kind?: 'shell' | 'prompt'; prompt?: string; command?: string; trigger?: PlanTrigger },
+  ): Promise<Plan> {
+    const plan = await this.require(planId)
+    const step = plan.steps.find((candidate) => candidate.id === stepId)
+    if (step === undefined) throw new RpcError('cockpit/step-not-found', 'Unknown step')
+    if (step.status !== 'pending' && step.status !== 'ready') {
+      throw new RpcError('cockpit/step-active', 'Only pending or ready steps can be edited')
+    }
+    const title = input.title?.trim()
+    if (title !== undefined && title.length === 0) throw new RpcError('cockpit/step-invalid', 'Step title is required')
+    if (title !== undefined) step.title = title
+    if (input.kind !== undefined) {
+      step.kind = input.kind
+      if (input.kind === 'prompt') step.command = undefined
+      else step.prompt = undefined
+    }
+    if (input.prompt !== undefined) step.prompt = input.prompt
+    if (input.command !== undefined) step.command = input.command
+    if (input.trigger !== undefined) step.trigger = input.trigger
+    step.updatedAt = new Date().toISOString()
+    plan.updatedAt = step.updatedAt
+    await this.store.put(plan)
+    return plan
+  }
+
+  async moveStep(planId: string, stepId: string, direction: -1 | 1): Promise<Plan> {
+    const plan = await this.require(planId)
+    const index = plan.steps.findIndex((step) => step.id === stepId)
+    if (index < 0) throw new RpcError('cockpit/step-not-found', 'Unknown step')
+    const step = plan.steps[index]!
+    if (step.status !== 'pending' && step.status !== 'ready') {
+      throw new RpcError('cockpit/step-active', 'Only pending or ready steps can be moved')
+    }
+    const target = index + direction
+    if (target < 0 || target >= plan.steps.length) return plan
+    const other = plan.steps[target]!
+    if (other.status === 'running' || other.status === 'sent') {
+      throw new RpcError('cockpit/step-active', 'Cannot move past an active step')
+    }
+    plan.steps[index] = other
+    plan.steps[target] = step
+    plan.steps.forEach((candidate, position) => {
+      candidate.index = position
+    })
+    plan.updatedAt = new Date().toISOString()
+    await this.store.put(plan)
+    return plan
+  }
+
   async deleteStep(planId: string, stepId: string): Promise<Plan> {
     const plan = await this.require(planId)
     const index = plan.steps.findIndex((step) => step.id === stepId)

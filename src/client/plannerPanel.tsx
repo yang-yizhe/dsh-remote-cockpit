@@ -78,6 +78,15 @@ function PlannerIconButton({ label: text, disabled, onClick, children }: {
 function PlusIcon() {
   return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
 }
+function PencilIcon() {
+  return <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m4 20 4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10Z"/><path d="m14 6 4 4"/></svg>
+}
+function UpIcon() {
+  return <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 14 6-6 6 6"/></svg>
+}
+function DownIcon() {
+  return <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 10 6 6 6-6"/></svg>
+}
 function TrashIcon() {
   return <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11v5M14 11v5"/></svg>
 }
@@ -154,6 +163,16 @@ export function PlannerPanel({
   const [holdSec, setHoldSec] = useState(30)
   const [maxSteps, setMaxSteps] = useState(2)
   const [showAddStep, setShowAddStep] = useState(false)
+  const [editingStepId, setEditingStepId] = useState<string | undefined>(undefined)
+  const [editTitle, setEditTitle] = useState('')
+  const [editKind, setEditKind] = useState<'shell' | 'prompt'>('prompt')
+  const [editBody, setEditBody] = useState('')
+  const [editTriggerKind, setEditTriggerKind] = useState<'after-success' | 'after-failure' | 'manual' | 'at' | 'gpu-idle'>('after-success')
+  const [editTriggerAt, setEditTriggerAt] = useState('')
+  const [editGpuIndex, setEditGpuIndex] = useState(0)
+  const [editMinFreeMiB, setEditMinFreeMiB] = useState(20000)
+  const [editHoldSec, setEditHoldSec] = useState(30)
+  const [editError, setEditError] = useState('')
 
   const refresh = async () => {
     try {
@@ -267,6 +286,54 @@ export function PlannerPanel({
     }
   }
 
+  const startEdit = (step: PlanStep) => {
+    setEditingStepId(step.id)
+    setEditTitle(step.title)
+    setEditKind(step.kind)
+    setEditBody(step.kind === 'shell' ? step.command ?? '' : step.prompt ?? '')
+    setEditTriggerKind(step.trigger?.kind ?? 'after-success')
+    setEditTriggerAt(step.trigger?.kind === 'at' ? step.trigger.at : '')
+    setEditGpuIndex(step.trigger?.kind === 'gpu-idle' ? step.trigger.gpuIndex : 0)
+    setEditMinFreeMiB(step.trigger?.kind === 'gpu-idle' ? step.trigger.minFreeMiB : 20000)
+    setEditHoldSec(step.trigger?.kind === 'gpu-idle' ? step.trigger.holdSec : 30)
+    setEditError('')
+  }
+
+  const saveEdit = async () => {
+    if (plan === undefined || editingStepId === undefined) return
+    if (editTitle.trim().length === 0) {
+      setEditError(t('stepTitleRequired'))
+      return
+    }
+    if (editBody.trim().length === 0) {
+      setEditError(t('stepBodyRequired'))
+      return
+    }
+    const trigger = editTriggerKind === 'at'
+      ? { kind: 'at' as const, at: editTriggerAt.length === 0 ? new Date().toISOString() : new Date(editTriggerAt).toISOString() }
+      : editTriggerKind === 'gpu-idle'
+        ? { kind: 'gpu-idle' as const, gpuIndex: editGpuIndex, minFreeMiB: editMinFreeMiB, holdSec: editHoldSec }
+        : { kind: editTriggerKind }
+    setBusy(true)
+    setEditError('')
+    try {
+      await call('plans.updateStep', {
+        planId: plan.id,
+        stepId: editingStepId,
+        title: editTitle.trim(),
+        kind: editKind,
+        ...(editKind === 'shell' ? { command: editBody } : { prompt: editBody }),
+        trigger,
+      })
+      setEditingStepId(undefined)
+      await refresh()
+    } catch (error: unknown) {
+      setEditError(error instanceof Error ? error.message : String(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const act = async (method: string, payload: Record<string, unknown>) => {
     setBusy(true)
     setNotice('')
@@ -369,10 +436,12 @@ export function PlannerPanel({
             </div>
           </div>
 
-          <div style={hintText}>
-            {plan.autopilot?.armed === true ? t('plannerHelpOn') : t('plannerHelpOff')}
-            {plan.autopilot?.pauseReason === undefined ? '' : ` · ${plan.autopilot.pauseReason}`}
-          </div>
+          {plan.autopilot?.armed === true && (
+            <div style={hintText}>
+              {t('plannerHelpOn')}
+              {plan.autopilot?.pauseReason === undefined ? '' : ` · ${plan.autopilot.pauseReason}`}
+            </div>
+          )}
 
           <div style={{ ...row, justifyContent: 'space-between' }}>
             <div style={label}>{t('steps')}</div>
@@ -389,6 +458,31 @@ export function PlannerPanel({
                   <span style={{ fontSize: 13 }}>{`${step.index + 1}. ${step.title}`}</span>
                   <span style={{ fontSize: 10, opacity: 0.45 }}>{step.kind} · {step.trigger?.kind ?? 'after-success'}</span>
                   <span style={{ flex: 1 }} />
+                  {(step.status === 'pending' || step.status === 'ready') && (
+                    <>
+                      <PlannerIconButton
+                        label={t('moveUp')}
+                        disabled={busy || step.index === 0}
+                        onClick={() => void act('plans.moveStep', { planId: plan.id, stepId: step.id, direction: -1 })}
+                      >
+                        <UpIcon />
+                      </PlannerIconButton>
+                      <PlannerIconButton
+                        label={t('moveDown')}
+                        disabled={busy || step.index === plan.steps.length - 1}
+                        onClick={() => void act('plans.moveStep', { planId: plan.id, stepId: step.id, direction: 1 })}
+                      >
+                        <DownIcon />
+                      </PlannerIconButton>
+                      <PlannerIconButton
+                        label={t('editStep')}
+                        disabled={busy}
+                        onClick={() => startEdit(step)}
+                      >
+                        <PencilIcon />
+                      </PlannerIconButton>
+                    </>
+                  )}
                   <PlannerIconButton
                     label={t('deleteStep')}
                     disabled={busy || step.status === 'running' || step.status === 'sent'}
@@ -420,6 +514,48 @@ export function PlannerPanel({
                   )}
                   {step.jobId !== undefined && <span style={{ fontSize: 10, opacity: 0.45 }}>job {step.jobId}</span>}
                 </div>
+
+                {editingStepId === step.id && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6, borderTop: '1px solid rgba(127,127,127,.18)', paddingTop: 6 }}>
+                    <div style={row}>
+                      <input style={{ ...input, flex: 1, minWidth: 150 }} value={editTitle} onChange={(event) => setEditTitle(event.target.value)} />
+                      <select style={input} value={editKind} onChange={(event) => setEditKind(event.target.value as 'shell' | 'prompt')}>
+                        <option value="prompt">{t('promptStep')}</option>
+                        <option value="shell">{t('shellStep')}</option>
+                      </select>
+                    </div>
+                    <div style={row}>
+                      <select style={input} value={editTriggerKind} onChange={(event) => setEditTriggerKind(event.target.value as typeof editTriggerKind)}>
+                        <option value="after-success">{t('triggerAfterSuccess')}</option>
+                        <option value="after-failure">{t('triggerAfterFailure')}</option>
+                        <option value="manual">{t('triggerManual')}</option>
+                        <option value="at">{t('triggerAt')}</option>
+                        <option value="gpu-idle">{t('triggerGpuIdle')}</option>
+                      </select>
+                      {editTriggerKind === 'at' && (
+                        <input style={input} type="datetime-local" value={editTriggerAt} onChange={(event) => setEditTriggerAt(event.target.value)} />
+                      )}
+                      {editTriggerKind === 'gpu-idle' && (
+                        <>
+                          <input style={{ ...input, width: 74 }} type="number" title={t('gpuIndex')} value={editGpuIndex} onChange={(event) => setEditGpuIndex(Number(event.target.value))} />
+                          <input style={{ ...input, width: 100 }} type="number" title={t('minFreeMiB')} value={editMinFreeMiB} onChange={(event) => setEditMinFreeMiB(Number(event.target.value))} />
+                          <input style={{ ...input, width: 80 }} type="number" title={t('holdSec')} value={editHoldSec} onChange={(event) => setEditHoldSec(Number(event.target.value))} />
+                        </>
+                      )}
+                    </div>
+                    <div style={hintText}>{t(`triggerHelp_${editTriggerKind}`)}</div>
+                    <textarea
+                      style={{ ...input, minHeight: 54, resize: 'vertical', fontFamily: editKind === 'shell' ? 'ui-monospace, monospace' : 'inherit' }}
+                      value={editBody}
+                      onChange={(event) => setEditBody(event.target.value)}
+                    />
+                    {editError.length > 0 && <div style={errorText}>{editError}</div>}
+                    <div style={row}>
+                      <button style={button} disabled={busy} onClick={() => void saveEdit()}>{t('save')}</button>
+                      <button style={button} disabled={busy} onClick={() => setEditingStepId(undefined)}>{t('cancel')}</button>
+                    </div>
+                  </div>
+                )}
               </div>
             ))}
             {plan.steps.length === 0 && <div style={hintText}>{t('plannerEmpty')}</div>}

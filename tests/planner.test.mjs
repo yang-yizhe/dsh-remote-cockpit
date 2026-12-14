@@ -234,3 +234,28 @@ test('deletes a pending step and reindexes the rest', async () => {
   assert.equal(updated.steps[0].index, 0)
   assert.equal(updated.steps[0].title, 'two')
 })
+
+test('updates and reorders pending steps', async () => {
+  const store = fakeStore()
+  const runtime = {
+    ctx: { get: () => undefined },
+    store: { get: async () => ({ id: 'srv-1', securityMode: 'safe-guard' }) },
+    jobs: { start: async () => ({ id: 'job-1' }) },
+    pool: {},
+  }
+  const planner = new Planner(store, runtime)
+  const plan = await planner.create({ name: 'edit-steps', serverId: 'srv-1', sessionId: 's1' })
+  const first = await planner.addStep(plan.id, { title: 'one', kind: 'prompt', prompt: 'a', trigger: { kind: 'manual' } })
+  const second = await planner.addStep(plan.id, { title: 'two', kind: 'prompt', prompt: 'b', trigger: { kind: 'manual' } })
+  const edited = await planner.updateStep(plan.id, first.steps[0].id, {
+    title: 'one-edited',
+    prompt: 'changed',
+    trigger: { kind: 'after-success' },
+  })
+  assert.equal(edited.steps[0].title, 'one-edited')
+  assert.equal(edited.steps[0].prompt, 'changed')
+  const moved = await planner.moveStep(plan.id, first.steps[0].id, 1)
+  assert.equal(moved.steps[0].title, 'two')
+  assert.equal(moved.steps[1].title, 'one-edited')
+  assert.equal(moved.steps[1].index, 1)
+})
