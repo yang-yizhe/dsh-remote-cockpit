@@ -15,11 +15,11 @@ interface Status {
 const box: CSSProperties = {
   border: '1px solid rgba(127,127,127,.3)',
   borderRadius: 8,
-  padding: 12,
+  padding: '8px 12px',
   fontSize: 12,
   display: 'flex',
   flexDirection: 'column',
-  gap: 8,
+  gap: 6,
 }
 const summary: CSSProperties = {
   cursor: 'pointer',
@@ -28,8 +28,8 @@ const summary: CSSProperties = {
   alignItems: 'center',
   gap: 6,
   margin: 0,
-  padding: '1px 0',
-  lineHeight: '20px',
+  padding: 0,
+  lineHeight: '18px',
   listStyle: 'none',
 }
 const row: CSSProperties = { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }
