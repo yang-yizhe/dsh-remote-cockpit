@@ -118,6 +118,22 @@ function AutoSwitch({ on, busy, onToggle }: { on: boolean; busy: boolean; onTogg
   )
 }
 
+function toLocalInput(iso: string | undefined): string {
+  if (iso === undefined) return ''
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+function triggerLabel(trigger: PlanStep['trigger']): string {
+  if (trigger.kind === 'at') {
+    const date = new Date(trigger.at)
+    return Number.isNaN(date.getTime()) ? 'at' : `at ${date.toLocaleString()}`
+  }
+  return trigger.kind
+}
+
 const stepColor = (status: PlanStep['status']): string =>
   status === 'done'
     ? '#2da44e'
@@ -266,6 +282,10 @@ export function PlannerPanel({
       setStepError(t('stepBodyRequired'))
       return
     }
+    if (triggerKind === 'at' && triggerAt.length === 0) {
+      setStepError(t('timeRequired'))
+      return
+    }
     setBusy(true)
     try {
       await call('plans.addStep', {
@@ -298,7 +318,7 @@ export function PlannerPanel({
     setEditKind(step.kind)
     setEditBody(step.kind === 'shell' ? step.command ?? '' : step.prompt ?? '')
     setEditTriggerKind(step.trigger?.kind ?? 'after-success')
-    setEditTriggerAt(step.trigger?.kind === 'at' ? step.trigger.at : '')
+    setEditTriggerAt(step.trigger?.kind === 'at' ? toLocalInput(step.trigger.at) : '')
     setEditGpuIndex(step.trigger?.kind === 'gpu-idle' ? step.trigger.gpuIndex : 0)
     setEditMinFreeMiB(step.trigger?.kind === 'gpu-idle' ? step.trigger.minFreeMiB : 20000)
     setEditHoldSec(step.trigger?.kind === 'gpu-idle' ? step.trigger.holdSec : 30)
@@ -313,6 +333,10 @@ export function PlannerPanel({
     }
     if (editBody.trim().length === 0) {
       setEditError(t('stepBodyRequired'))
+      return
+    }
+    if (editTriggerKind === 'at' && editTriggerAt.length === 0) {
+      setEditError(t('timeRequired'))
       return
     }
     const trigger = editTriggerKind === 'at'
@@ -538,7 +562,7 @@ export function PlannerPanel({
                 <div style={row}>
                   <span style={{ color: stepColor(step.status), fontWeight: 600, fontSize: 11 }}>{step.status}</span>
                   <span style={{ fontSize: 13 }}>{`${step.index + 1}. ${step.title}`}</span>
-                  <span style={{ fontSize: 10, opacity: 0.45 }}>{step.kind} · {step.trigger?.kind ?? 'after-success'}</span>
+                  <span style={{ fontSize: 10, opacity: 0.45 }}>{step.kind} · {step.trigger === undefined ? 'after-success' : triggerLabel(step.trigger)}</span>
                   <span style={{ flex: 1 }} />
                   {(step.status === 'pending' || step.status === 'ready') && (
                     <>
