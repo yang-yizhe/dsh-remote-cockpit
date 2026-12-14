@@ -85,7 +85,13 @@ cat <<'MSG'
 MSG
 read -r -p "右侧驾驶舱显示后按 Enter 截图..."
 
-screencapture -x "$OUT"
+if ! screencapture -x "$OUT"; then
+  echo >&2
+  echo "截图失败：Terminal 没有“屏幕录制”权限。" >&2
+  echo "打开 系统设置 → 隐私与安全性 → 屏幕录制，勾选 Terminal，完全退出 Terminal 后重试。" >&2
+  echo "（DSH 的权限不等于 Terminal 的权限。）" >&2
+  exit 1
+fi
 echo "已保存：$OUT"
 echo "clean 实例仍在运行，PID 在 $CAPTURE_HOME/app.pid。"
 echo "截图后请手动 Cmd+Q 退出 clean DSH，再重新打开你原来的 DSH。"

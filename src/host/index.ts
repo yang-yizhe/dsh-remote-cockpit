@@ -17,7 +17,7 @@ import { PlanStore } from './plans/store.ts'
 import { Planner } from './plans/planner.ts'
 import { TunnelManager, discoverServices } from './tunnels.ts'
 
-export const inject = ['connection', 'webServer']
+export const inject = ['connection']
 
 const CHANNEL = '/cockpit'
 const PROTOCOL_VERSION = 1
@@ -582,9 +582,18 @@ export function apply(ctx: any): void {
       void dispose()
     }, 'dsh-remote-cockpit: RPC channel')
   }
-  // Declaring the hard dependency above guarantees `ctx.connection` exists
-  // before `apply` runs, so the RPC channel is mounted on every recompose.
-  mountRpc(ctx.connection)
+  // Desktop hosts may not expose `webServer` at all; RPC channels only need
+  // it when the Host actually serves the Web UI. Wait for it when present,
+  // but keep the plugin (and its tools) active either way.
+  const mountWhenReady = (): void => {
+    if (ctx.get('webServer') === undefined) return
+    mountRpc(ctx.connection)
+  }
+  if (ctx.get('webServer') === undefined) {
+    ctx.inject(['webServer'], () => mountWhenReady())
+  } else {
+    mountWhenReady()
+  }
 }
 
 export { parseSshCommand } from './ssh/parse.ts'
