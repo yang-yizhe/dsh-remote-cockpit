@@ -22,7 +22,7 @@ DeepSeek Harness（DSH）的远程算力驾驶舱：连接 SSH 服务器、查�
 - 内存 / 加密保险箱 / DSH 凭据三种 secret 模式；脱敏；只读/标准/YOLO 安全模式；审计。
 - GPU/CPU/内存/磁盘/网络遥测，120 点历史与监控面板。
 - tmux/nohup 持久任务，`cockpit_jobs` 落库，日志、停止、重启。
-- Prompt 规划器、Co-Pilot 确认、受控 Auto-Pilot（逐计划解锁、步数预算、kill switch、Host 重启自动解除）。
+- Prompt 规划器：ready 步骤自动执行；手动触发器等待你操作；全部暂停 kill switch。
 - 端口转发与 Jupyter/TensorBoard 发现。
 
 ## 安装
@@ -80,7 +80,7 @@ dsh plugin --profile desktop remove dsh-remote-cockpit
 - 默认只保存在 Host 内存；加密保险箱与 DSH 凭据模式需显式开启。
 - **不承诺**防御同 OS 用户的恶意进程；详见 [SECURITY.md](./SECURITY.md)。
 - 远端输出与任务日志是不可信数据：截断、脱敏、带标记；不会自动执行日志里的命令。
-- Auto-Pilot 默认关闭、逐计划解锁、有步数预算，Host 重启自动解除。
+- 计划默认自动执行 ready 步骤；手动触发器是显式停点；全部暂停可随时停止。
 
 ## 开发
 
