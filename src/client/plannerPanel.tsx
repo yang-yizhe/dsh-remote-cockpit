@@ -163,6 +163,7 @@ export function PlannerPanel({
   const [holdSec, setHoldSec] = useState(30)
   const [maxSteps, setMaxSteps] = useState(2)
   const [showAddStep, setShowAddStep] = useState(false)
+  const [showCreatePlan, setShowCreatePlan] = useState(false)
   const [newTargetMode, setNewTargetMode] = useState(false)
   const [newTargetWorkspace, setNewTargetWorkspace] = useState('')
   const [editingStepId, setEditingStepId] = useState<string | undefined>(undefined)
@@ -245,6 +246,7 @@ export function PlannerPanel({
       const result = await call('plans.create', { name: newName.trim(), serverId, sessionId: targetSessionId })
       setNewName('')
       setSelected(result.plan.id)
+      setShowCreatePlan(false)
       await refresh()
     } catch (error: unknown) {
       setCreateError(error instanceof Error ? error.message : String(error))
@@ -280,6 +282,7 @@ export function PlannerPanel({
       })
       setStepTitle('')
       setStepBody('')
+      setShowAddStep(false)
       setNotice(t('stepAdded'))
       await refresh()
     } catch (error: unknown) {
@@ -386,37 +389,41 @@ export function PlannerPanel({
     <section style={box}>
       <div style={row}>
         <span style={{ fontSize: 15, fontWeight: 600 }}>{t('plannerTitle')}</span>
+        <button style={button} disabled={busy} onClick={() => setShowCreatePlan((value) => !value)}>＋ {t('newPlan')}</button>
         <button style={button} disabled={busy} onClick={() => void refresh()}>{t('refresh')}</button>
         <button style={button} disabled={busy} onClick={() => void act('plans.killAll', {})}>{t('killAll')}</button>
         {notice.length > 0 && <span style={{ fontSize: 11, opacity: 0.75 }}>{notice}</span>}
       </div>
 
-      <div style={createCard}>
-        <div style={label}>{t('createPlan')}</div>
-        <div style={row}>
-          <input
-            style={{ ...input, flex: 1, minWidth: 180 }}
-            placeholder={t('planName')}
-            value={newName}
-            onChange={(event) => { setNewName(event.target.value); setCreateError('') }}
-          />
-          <button style={button} disabled={busy} onClick={() => void createPlan()}>
-            {t('createPlan')}
-          </button>
+      {showCreatePlan && (
+        <div style={createCard}>
+          <div style={label}>{t('newPlan')}</div>
+          <div style={row}>
+            <input
+              style={{ ...input, flex: 1, minWidth: 180 }}
+              placeholder={t('planName')}
+              value={newName}
+              onChange={(event) => { setNewName(event.target.value); setCreateError('') }}
+            />
+            <button style={button} disabled={busy} onClick={() => void createPlan()}>
+              {t('createPlan')}
+            </button>
+            <button style={button} disabled={busy} onClick={() => setShowCreatePlan(false)}>{t('cancel')}</button>
+          </div>
+          <div style={row}>
+            <select style={{ ...input, flex: 1, minWidth: 140 }} value={workspace} onChange={(event) => { setWorkspace(event.target.value); setCreateError(''); setSessionId('') }}>
+              <option value="">{t('chooseWorkspace')}</option>
+              {workspacePaths.map((path) => <option key={path} value={path}>{path}</option>)}
+            </select>
+            <select style={{ ...input, flex: 1, minWidth: 140 }} value={sessionId} onChange={(event) => { setSessionId(event.target.value); setCreateError('') }}>
+              <option value="">{t('chooseSession')}</option>
+              <option value="__new__">＋ {t('newSession')}</option>
+              {workspaceSessions.map((session) => <option key={session.id} value={session.id}>{session.title}</option>)}
+            </select>
+          </div>
+          {createError.length > 0 && <div style={errorText}>{createError}</div>}
         </div>
-        <div style={row}>
-          <select style={{ ...input, flex: 1, minWidth: 140 }} value={workspace} onChange={(event) => { setWorkspace(event.target.value); setCreateError('') }}>
-            <option value="">{t('chooseWorkspace')}</option>
-            {workspacePaths.map((path) => <option key={path} value={path}>{path}</option>)}
-          </select>
-          <select style={{ ...input, flex: 1, minWidth: 140 }} value={sessionId} onChange={(event) => { setSessionId(event.target.value); setCreateError('') }}>
-            <option value="">{t('chooseSession')}</option>
-            <option value="__new__">＋ {t('newSession')}</option>
-            {workspaceSessions.map((session) => <option key={session.id} value={session.id}>{session.title}</option>)}
-          </select>
-        </div>
-        {createError.length > 0 && <div style={errorText}>{createError}</div>}
-      </div>
+      )}
 
       {plan === undefined && plans.length === 0 && (
         <div style={{ border: '1px dashed rgba(127,127,127,.35)', borderRadius: 8, padding: 18, fontSize: 13, opacity: 0.7 }}>
