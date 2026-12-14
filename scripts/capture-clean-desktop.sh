@@ -50,7 +50,8 @@ servers = {
   "srv-demo": {
     "id": "srv-demo", "alias": "demo-gpu", "host": "127.0.0.1", "port": 2225,
     "username": "demo", "auth": {"kind": "key", "keyPath": key},
-    "tags": [], "securityMode": "safe-guard"
+    "tags": [], "securityMode": "safe-guard",
+    "createdAt": "2026-01-01T00:00:00.000Z"
   }
 }
 known = {
