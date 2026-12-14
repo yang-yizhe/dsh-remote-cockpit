@@ -385,9 +385,10 @@ const bar: CSSProperties = {
 }
 const row: CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }
 const select: CSSProperties = {
-  minWidth: 160,
-  maxWidth: 220,
-  flex: '0 1 220px',
+  width: 170,
+  minWidth: 120,
+  maxWidth: 170,
+  flex: '0 0 170px',
   padding: '6px 8px',
   borderRadius: 6,
   border: '1px solid rgba(127,127,127,.35)',
@@ -507,11 +508,12 @@ export function ServerBar({ t, state }: { t: Translate; state: ServerState }) {
           value={state.selectedId ?? ''}
           onChange={(event) => state.setSelected(event.target.value)}
           aria-label="Server"
+          title={selected === undefined ? undefined : `${selected.alias} · ${selected.connection}`}
         >
           {state.servers.length === 0 && <option value="">{t('noServers')}</option>}
           {state.servers.map((server) => (
             <option key={server.id} value={server.id}>
-              {server.alias} · {server.connection}
+              {server.alias}
             </option>
           ))}
         </select>
