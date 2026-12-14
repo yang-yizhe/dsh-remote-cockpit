@@ -174,7 +174,7 @@ test('plans auto-send ready prompts without an arming step', async () => {
   assert.equal(prompts.length, 1)
   const after = await planner.get(plan.id)
   assert.equal(after.steps[0].status, 'sent')
-  assert.equal(after.autopilot.stepsRun, 1)
+  assert.equal(after.stepsRun, 1)
   assert.equal(after.status, 'running')
 })
 
@@ -193,25 +193,6 @@ test('manual trigger is not auto-consumed', async () => {
   await planner.tick()
   assert.equal(prompts.length, 0)
   assert.equal((await planner.get(plan.id)).steps[0].status, 'ready')
-})
-
-test('safety reset disarms plans after a host restart', async () => {
-  const store = fakeStore()
-  const runtime = {
-    ctx: { get: () => undefined },
-    store: { get: async () => ({ id: 'srv-1', securityMode: 'safe-guard' }) },
-    jobs: { start: async () => ({ id: 'job-1' }) },
-    pool: {},
-  }
-  const planner = new Planner(store, runtime)
-  const plan = await planner.create({ name: 'reset', serverId: 'srv-1', sessionId: 's1' })
-  await planner.addStep(plan.id, { title: 'later', kind: 'prompt', prompt: 'x' })
-  await planner.arm(plan.id, 3)
-  const restarted = new Planner(store, runtime)
-  await restarted.safetyReset()
-  const after = await restarted.get(plan.id)
-  assert.equal(after.autopilot.armed, false)
-  assert.equal(after.status, 'paused')
 })
 
 test('suggest sends a plan-review prompt to the target session', async () => {
@@ -351,5 +332,5 @@ test('resumes a paused plan', async () => {
   assert.equal((await planner.get(plan.id)).status, 'paused')
   const resumed = await planner.resume(plan.id)
   assert.equal(resumed.status, 'running')
-  assert.equal(resumed.autopilot.pauseReason, undefined)
+  assert.equal(resumed.pauseReason, undefined)
 })

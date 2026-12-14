@@ -158,6 +158,15 @@ export class SshPool {
     )
   }
 
+  async ping(id: string): Promise<number> {
+    const start = Date.now()
+    await this.exec(id, 'true', 10_000)
+    const latency = Date.now() - start
+    const entry = this.entries.get(id)
+    if (entry !== undefined) entry.latencyMs = latency
+    return latency
+  }
+
   async exec(id: string, command: string, timeoutMs = 30_000): Promise<{ stdout: string; stderr: string; code: number | null }> {
     const entry = this.entries.get(id)
     if (entry?.client === undefined || entry.state !== 'online') {

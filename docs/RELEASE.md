@@ -33,7 +33,7 @@ These require a real machine or a real DSH conversation:
 - [ ] Web iframe rejection fallback to external browser
 - [ ] Co-Pilot confirm actually sends a prompt and the plan advances
 - [ ] 4-step Shell → Prompt → Shell → Prompt end-to-end
-- [ ] Auto-Pilot arm, live auto-send, pause on anomaly, kill switch
+- [ ] automatic plan execution, pause on anomaly, kill switch
 - [ ] DSH restart restores plans/jobs without auto-executing anything
 
 ## Before tagging

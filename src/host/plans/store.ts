@@ -23,21 +23,14 @@ const stepSchema = z.object({
   updatedAt: z.string().min(1),
 })
 
-const autopilotSchema = z.object({
-  armed: z.boolean(),
-  maxSteps: z.number().int().min(1).max(50),
-  stepsRun: z.number().int().min(0),
-  pauseReason: z.string().optional(),
-}).default({ armed: false, maxSteps: 2, stepsRun: 0 })
-
 const planSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1).max(120),
   serverId: z.string().min(1),
   sessionId: z.string(),
-  mode: z.enum(['copilot', 'autopilot']),
   status: z.enum(['draft', 'running', 'paused', 'done', 'failed']),
-  autopilot: autopilotSchema,
+  stepsRun: z.number().int().min(0).default(0),
+  pauseReason: z.string().optional(),
   steps: z.array(stepSchema),
   createdAt: z.string().min(1),
   updatedAt: z.string().min(1),

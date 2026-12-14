@@ -97,21 +97,14 @@ export interface PlanStep {
   updatedAt: string
 }
 
-export interface PlanAutopilot {
-  armed: boolean
-  maxSteps: number
-  stepsRun: number
-  pauseReason?: string
-}
-
 export interface Plan {
   id: string
   name: string
   serverId: string
   sessionId: string
-  mode: 'copilot' | 'autopilot'
   status: PlanStatus
-  autopilot: PlanAutopilot
+  stepsRun: number
+  pauseReason?: string
   steps: PlanStep[]
   createdAt: string
   updatedAt: string

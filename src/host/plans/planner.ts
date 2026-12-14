@@ -72,9 +72,8 @@ export class Planner {
       name: input.name.trim(),
       serverId: input.serverId,
       sessionId: input.sessionId,
-      mode: 'copilot',
       status: 'draft',
-      autopilot: { armed: false, maxSteps: 2, stepsRun: 0 },
+      stepsRun: 0,
       steps: [],
       createdAt: now,
       updatedAt: now,
@@ -106,32 +105,10 @@ export class Planner {
     return plan
   }
 
-  async arm(planId: string, maxSteps: number): Promise<Plan> {
-    const plan = await this.require(planId)
-    plan.mode = 'autopilot'
-    plan.autopilot = {
-      armed: true,
-      maxSteps: Math.min(20, Math.max(1, Math.floor(maxSteps) || 2)),
-      stepsRun: 0,
-    }
-    plan.status = 'running'
-    plan.updatedAt = new Date().toISOString()
-    await this.store.put(plan)
-    return plan
-  }
-
-  async disarm(planId: string): Promise<Plan> {
-    const plan = await this.require(planId)
-    plan.autopilot.armed = false
-    plan.updatedAt = new Date().toISOString()
-    await this.store.put(plan)
-    return plan
-  }
-
   async resume(planId: string): Promise<Plan> {
     const plan = await this.require(planId)
     plan.status = 'running'
-    plan.autopilot.pauseReason = undefined
+    plan.pauseReason = undefined
     plan.updatedAt = new Date().toISOString()
     await this.store.put(plan)
     return plan
@@ -139,9 +116,8 @@ export class Planner {
 
   async killAll(): Promise<void> {
     for (const plan of await this.list()) {
-      if (!plan.autopilot.armed && plan.status !== 'running' && plan.status !== 'paused') continue
-      plan.autopilot.armed = false
-      plan.autopilot.pauseReason = 'Stopped by the user'
+      if (plan.status !== 'running' && plan.status !== 'paused') continue
+      plan.pauseReason = 'Stopped by the user'
       plan.status = 'paused'
       plan.updatedAt = new Date().toISOString()
       for (const step of plan.steps) {
@@ -149,18 +125,6 @@ export class Planner {
           await this.runtime.jobs.stop(this.runtime.pool, step.jobId).catch(() => undefined)
         }
       }
-      await this.store.put(plan)
-    }
-  }
-
-  /** Host restart disarms every Auto-Pilot plan for safety. */
-  async safetyReset(): Promise<void> {
-    for (const plan of await this.list()) {
-      if (!plan.autopilot.armed) continue
-      plan.autopilot.armed = false
-      plan.autopilot.pauseReason = 'Auto-Pilot reset on Host start'
-      plan.status = 'paused'
-      plan.updatedAt = new Date().toISOString()
       await this.store.put(plan)
     }
   }
@@ -448,15 +412,15 @@ export class Planner {
             }
           }
         }
-        // Persist trigger transitions before Auto-Pilot reloads the plan.
+        // Persist trigger transitions before executing a ready step.
         if (changed) {
           plan.updatedAt = new Date().toISOString()
           await this.store.put(plan)
           changed = false
         }
-        // A step scheduled with an absolute time runs automatically when due,
-        // even when Auto-Pilot is off. Prompt confirmation uses queue mode, so
-        // a busy target Session receives it after its current turn.
+        // A step scheduled with an absolute time runs automatically when due.
+        // Prompt confirmation uses queue mode, so a busy target Session receives
+        // it after its current turn.
         const scheduled = plan.steps.find((step) => step.status === 'ready' && step.trigger.kind === 'at')
         if (scheduled !== undefined && plan.status === 'running') {
           try {
@@ -469,8 +433,7 @@ export class Planner {
                 ? { action: 'deny' as const, reason: 'Server missing' }
                 : classifyCommand(server.securityMode, scheduled.command ?? '')
               if (verdict.action !== 'allow') {
-                plan.autopilot.armed = false
-                plan.autopilot.pauseReason = verdict.reason
+                plan.pauseReason = verdict.reason
                 plan.status = 'paused'
                 changed = true
               } else {
@@ -480,8 +443,7 @@ export class Planner {
             }
             changed = false
           } catch (error: unknown) {
-            plan.autopilot.armed = false
-            plan.autopilot.pauseReason = error instanceof Error ? error.message : String(error)
+            plan.pauseReason = error instanceof Error ? error.message : String(error)
             plan.status = 'paused'
             changed = true
           }
@@ -493,15 +455,14 @@ export class Planner {
         const ready = plan.steps.find((step) => step.status === 'ready' && step.trigger.kind !== 'manual')
         if (ready !== undefined && plan.status === 'running') {
           try {
-            const nextRun = (plan.autopilot?.stepsRun ?? 0) + 1
+            const nextRun = plan.stepsRun + 1
             if (nextRun > 50) {
-              plan.autopilot.armed = false
-              plan.autopilot.pauseReason = 'Safety limit reached'
+              plan.pauseReason = 'Safety limit reached'
               plan.status = 'paused'
               changed = true
             } else if (ready.kind === 'prompt') {
               const confirmed = await this.confirm(plan.id, ready.id)
-              confirmed.plan.autopilot.stepsRun = nextRun
+              confirmed.plan.stepsRun = nextRun
               confirmed.plan.updatedAt = new Date().toISOString()
               await this.store.put(confirmed.plan)
               await this.audit(plan.serverId, `[auto] prompt ${ready.title}`)
@@ -512,13 +473,12 @@ export class Planner {
                 ? { action: 'deny' as const, reason: 'Server missing' }
                 : classifyCommand(server.securityMode, ready.command ?? '')
               if (verdict.action !== 'allow') {
-                plan.autopilot.armed = false
-                plan.autopilot.pauseReason = verdict.reason
+                plan.pauseReason = verdict.reason
                 plan.status = 'paused'
                 changed = true
               } else {
                 const ran = await this.run(plan.id, ready.id)
-                ran.autopilot.stepsRun = nextRun
+                ran.stepsRun = nextRun
                 ran.updatedAt = new Date().toISOString()
                 await this.store.put(ran)
                 await this.audit(plan.serverId, `[auto] ${ready.command ?? ''}`)
@@ -526,8 +486,7 @@ export class Planner {
               }
             }
           } catch (error: unknown) {
-            plan.autopilot.armed = false
-            plan.autopilot.pauseReason = error instanceof Error ? error.message : String(error)
+            plan.pauseReason = error instanceof Error ? error.message : String(error)
             plan.status = 'paused'
             changed = true
           }
@@ -552,7 +511,7 @@ export class Planner {
   }
 
   private normalize(plan: Plan): Plan {
-    plan.autopilot ??= { armed: false, maxSteps: 2, stepsRun: 0 }
+    plan.stepsRun ??= 0
     for (const step of plan.steps) step.trigger ??= { kind: 'after-success' }
     return plan
   }

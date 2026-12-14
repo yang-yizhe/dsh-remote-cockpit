@@ -36,14 +36,14 @@ Implemented and unit-tested:
 - GPU/CPU full-width telemetry charts with 120-point history; container uptime from PID 1.
 - tmux-or-nohup durable jobs persisted in `cockpit_jobs`, with logs, stop, and restart.
 - Right-sidebar Cockpit per conversation; remote SFTP file browser with text preview **and editing**.
-- Prompt planner, Co-Pilot confirmation, controlled Auto-Pilot.
+- Prompt planner that executes ready steps automatically; manual triggers and a kill switch.
 - SSH local and reverse tunnels; JupyterLab/TensorBoard discovery and right-sidebar browser tabs.
 
 Still gated before a stable release (see [RELEASE.md](./docs/RELEASE.md)):
 
 - 5 real servers, switching, and reconnect.
 - 5-minute job surviving a full DSH restart.
-- Co-Pilot / Auto-Pilot live end-to-end.
+- Automatic plan execution end-to-end (manual trigger and kill switch).
 - TensorBoard and multi-GPU hosts.
 
 ## Install

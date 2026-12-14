@@ -130,6 +130,12 @@ export async function handleCockpitRpc(
         await active.store.remove(id)
         return ok({ deleted: true })
       }
+      case 'servers.ping': {
+        const active = requireRuntime(runtime)
+        const id = String(payload?.id ?? '')
+        const latencyMs = await active.pool.ping(id)
+        return ok({ latencyMs })
+      }
       case 'servers.connect': {
         const active = requireRuntime(runtime)
         const id = String(payload?.id ?? '')
@@ -256,10 +262,6 @@ export async function handleCockpitRpc(
         })
         return ok({ plan })
       }
-      case 'plans.arm':
-        return ok({ plan: await requireRuntime(runtime).plans.arm(String(payload?.planId ?? ''), Number(payload?.maxSteps) || 2) })
-      case 'plans.disarm':
-        return ok({ plan: await requireRuntime(runtime).plans.disarm(String(payload?.planId ?? '')) })
       case 'plans.resume':
         return ok({ plan: await requireRuntime(runtime).plans.resume(String(payload?.planId ?? '')) })
       case 'plans.killAll':

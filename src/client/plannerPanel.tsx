@@ -461,8 +461,8 @@ export function PlannerPanel({
               <div style={{ fontWeight: 600 }}>{plan.name}</div>
               <div style={{ fontSize: 11, opacity: 0.5 }}>{plan.status} · {plan.steps.length} {t('steps')}</div>
             </div>
-            {plan.autopilot?.pauseReason !== undefined && (
-              <span style={{ fontSize: 11, opacity: 0.65 }}>{plan.autopilot.pauseReason}</span>
+            {plan.pauseReason !== undefined && (
+              <span style={{ fontSize: 11, opacity: 0.65 }}>{plan.pauseReason}</span>
             )}
             {plan.status === 'paused' && (
               <button style={button} disabled={busy} onClick={() => void act('plans.resume', { planId: plan.id })}>{t('resumePlan')}</button>
@@ -594,7 +594,7 @@ export function PlannerPanel({
                         </>
                       )}
                     </div>
-                    <div style={hintText}>{t(`triggerHelp_${editTriggerKind}`)}</div>
+                    {editTriggerKind !== 'at' && <div style={hintText}>{t(`triggerHelp_${editTriggerKind}`)}</div>}
                     <textarea
                       style={{ ...input, minHeight: 54, resize: 'vertical', fontFamily: editKind === 'shell' ? 'ui-monospace, monospace' : 'inherit' }}
                       value={editBody}
@@ -641,7 +641,7 @@ export function PlannerPanel({
                   </>
                 )}
               </div>
-              <div style={hintText}>{t(`triggerHelp_${triggerKind}`)}</div>
+              {triggerKind !== 'at' && <div style={hintText}>{t(`triggerHelp_${triggerKind}`)}</div>}
               <textarea
                 style={{ ...input, minHeight: 58, resize: 'vertical', fontFamily: stepKind === 'shell' ? 'ui-monospace, monospace' : 'inherit' }}
                 placeholder={stepKind === 'shell' ? t('commandPlaceholder') : t('promptPlaceholder')}

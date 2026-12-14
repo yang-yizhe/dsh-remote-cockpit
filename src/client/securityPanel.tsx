@@ -21,6 +21,17 @@ const box: CSSProperties = {
   flexDirection: 'column',
   gap: 8,
 }
+const summary: CSSProperties = {
+  cursor: 'pointer',
+  fontWeight: 600,
+  display: 'flex',
+  alignItems: 'center',
+  gap: 6,
+  margin: 0,
+  padding: '1px 0',
+  lineHeight: '20px',
+  listStyle: 'none',
+}
 const row: CSSProperties = { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }
 const input: CSSProperties = {
   padding: '5px 8px',
@@ -102,7 +113,8 @@ export function SecurityPanel({ call, t }: { call: Call; t: Translate }) {
 
   return (
     <details style={box}>
-      <summary style={{ cursor: 'pointer', fontWeight: 600 }}>
+      <summary style={summary}>
+        <span style={{ opacity: 0.45, fontSize: 11 }}>▾</span>
         {t('security')} · {status?.mode ?? 'memory'}
         {status?.locked === true ? ` · ${t('vaultLocked')}` : ''}
       </summary>

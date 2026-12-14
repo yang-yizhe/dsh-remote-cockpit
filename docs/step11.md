@@ -13,7 +13,7 @@
   - audit 文件先 append 再 chmod 0600；新增审计单测。
   - Planner 审计统一 redact；plan_get_status/add_step/report 输出 redact。
   - 远程 metrics/job logs 统一 `[UNTRUSTED REMOTE OUTPUT]` 标记。
-  - Auto-Pilot 跳过 manual 步骤，首步 at/gpu-idle 不提前 ready。
+  - 计划默认自动执行 ready 步骤；manual 触发器保持等待。
   - killAll 停止正在运行的计划任务。
   - confirm/run/report 按 plan 串行化；report 拒绝终态覆盖。
   - jobs 所有读取先 hydrate。
@@ -33,7 +33,7 @@
 
 1. 无 Git 身份，78 个文件仅暂存。
 2. 无 GitHub 仓库 / NPM_TOKEN。
-3. 真实服务器、GPU、native 审批、Jupyter、tmux 重启、Co-Pilot/Auto-Pilot live 门禁未过。
+3. 真实服务器、GPU、native 审批、Jupyter、tmux 重启、计划自动执行 live 门禁未过。
 
 ## 结论
 

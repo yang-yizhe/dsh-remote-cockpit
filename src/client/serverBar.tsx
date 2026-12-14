@@ -60,6 +60,7 @@ export interface ServerState {
   parsePaste: () => Promise<void>
   connect: (id: string) => Promise<void>
   disconnect: (id: string) => Promise<void>
+  ping: (id: string) => Promise<void>
   remove: (id: string) => Promise<void>
   trust: () => Promise<void>
   refresh: () => Promise<void>
@@ -300,6 +301,19 @@ export function useServers(call: Call): ServerState {
     }
   }
 
+  const ping = async (id: string) => {
+    setBusy(true)
+    setNotice('')
+    try {
+      await call('servers.ping', { id })
+      await refresh()
+    } catch (error: unknown) {
+      setNotice(error instanceof Error ? error.message : String(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const remove = async (id: string) => {
     if (!window.confirm('Remove this server? Stored credentials for it are removed too.')) return
     setBusy(true)
@@ -353,6 +367,7 @@ export function useServers(call: Call): ServerState {
     parsePaste,
     connect,
     disconnect,
+    ping,
     remove,
     trust,
     refresh,
@@ -395,6 +410,8 @@ const input: CSSProperties = {
   background: 'transparent',
   color: 'inherit',
   fontSize: 13,
+  height: 30,
+  boxSizing: 'border-box',
 }
 const formGrid: CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8, alignItems: 'start' }
 const banner: CSSProperties = {
@@ -436,6 +453,9 @@ function PlusIcon() {
 }
 function PencilIcon() {
   return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m4 20 4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10Z"/><path d="m14 6 4 4"/></svg>
+}
+function GaugeIcon() {
+  return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 18a9 9 0 1 1 16 0"/><path d="m12 14 4-4"/><circle cx="12" cy="18" r="1.2" fill="currentColor" stroke="none"/></svg>
 }
 function TrashIcon() {
   return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11v5M14 11v5"/></svg>
@@ -511,6 +531,9 @@ export function ServerBar({ t, state }: { t: Translate; state: ServerState }) {
           <TrashIcon />
         </BarIconButton>
         {selected?.latencyMs !== undefined && <span style={{ fontSize: 12, opacity: 0.7 }}>{selected.latencyMs} ms</span>}
+        <BarIconButton label={t('measureLatency')} disabled={state.busy || selected === undefined || !connected} onClick={() => { if (selected) void state.ping(selected.id) }}>
+          <GaugeIcon />
+        </BarIconButton>
       </div>
 
       {state.pending !== undefined && (
@@ -557,7 +580,7 @@ export function ServerBar({ t, state }: { t: Translate; state: ServerState }) {
           </div>
 
           <div style={{ fontSize: 11, opacity: 0.55, textTransform: 'uppercase', letterSpacing: 0.4 }}>{t('securityMode')} / {t('password')}</div>
-          <div style={row}>
+          <div style={formGrid}>
             <label style={field}>
               {t('securityMode')}
               <select
@@ -570,15 +593,20 @@ export function ServerBar({ t, state }: { t: Translate; state: ServerState }) {
                 <option value="yolo">{t('yolo')}</option>
               </select>
             </label>
-            <button style={button} onClick={() => state.setForm({ authKind: 'password' })} disabled={state.form.authKind === 'password'}>
-              {t('password')}
-            </button>
-            <button style={button} onClick={() => state.setForm({ authKind: 'key' })} disabled={state.form.authKind === 'key'}>
-              {t('privateKey')}
-            </button>
-            <button style={button} onClick={() => state.setForm({ authKind: 'agent' })} disabled={state.form.authKind === 'agent'}>
-              {t('agent')}
-            </button>
+            <div style={field}>
+              {t('authMethod')}
+              <div style={row}>
+                <button style={button} onClick={() => state.setForm({ authKind: 'password' })} disabled={state.form.authKind === 'password'}>
+                  {t('password')}
+                </button>
+                <button style={button} onClick={() => state.setForm({ authKind: 'key' })} disabled={state.form.authKind === 'key'}>
+                  {t('privateKey')}
+                </button>
+                <button style={button} onClick={() => state.setForm({ authKind: 'agent' })} disabled={state.form.authKind === 'agent'}>
+                  {t('agent')}
+                </button>
+              </div>
+            </div>
           </div>
           {state.form.authKind === 'password' && (
             <label style={field}>

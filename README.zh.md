@@ -4,7 +4,7 @@ DeepSeek Harness（DSH）的远程算力驾驶舱：连接 SSH 服务器、查�
 
 [English](./README.md) | [中文](./README.zh.md)
 
-> 状态：`0.1.0-rc.6` 是 **GitHub Pre-release**，同时已发布到 npm：https://github.com/yang-yizhe/dsh-remote-cockpit/releases/tag/v0.1.0-rc.6 。真实服务器/GPU/Jupyter/native 审批已通过；多机、5 分钟任务重启、Co-Pilot/Auto-Pilot live 仍是发布门禁，详见 [docs/RELEASE.md](./docs/RELEASE.md)。
+> 状态：`0.1.0-rc.6` 是 **GitHub Pre-release**，同时已发布到 npm：https://github.com/yang-yizhe/dsh-remote-cockpit/releases/tag/v0.1.0-rc.6 。真实服务器/GPU/Jupyter/native 审批已通过；多机、5 分钟任务重启、计划自动执行端到端仍是发布门禁，详见 [docs/RELEASE.md](./docs/RELEASE.md)。
 
 ## 为什么做
 
