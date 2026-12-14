@@ -143,6 +143,22 @@ dsh plugin --profile desktop remove dsh-remote-cockpit
 - 默认打开“远端文件”；Tab 与服务器选择会持久化。
 - 右侧 Tab 的 `+` 指南里也能添加驾驶舱。
 
+## 发布与发现渠道
+
+- **npm**：`dsh plugin --profile desktop add dsh-remote-cockpit`
+- **GitHub Releases**：Pre-release tarball
+- **GitHub topic**：[dsh-plugin](https://github.com/topics/dsh-plugin)
+- **自定义 DSH 插件索引**（Discover）：
+  ```text
+  https://raw.githubusercontent.com/yang-yizhe/dsh-remote-cockpit/main/market/index.json
+  ```
+  在 Plugins 中启用 **Experimental plugins → Custom plugin indexes**，到 Discover 添加该 URL。
+- **Git 镜像**：GitLab/Gitee/内部 Git，可用 `git+https://...` 安装，或给 Discover 添加 git 索引。
+- **Hugging Face 不是 DSH 插件仓库**：适合放文档、截图、Demo；DSH 不会从 HF 发现/安装插件。
+- npm 镜像（npmmirror、jsDelivr、unpkg）是 CDN/镜像，不是独立发布平台。
+
+详见 [docs/MARKET.md](./docs/MARKET.md)。
+
 ## 安全边界
 
 - 密码、passphrase、私钥内容不会进入模型提示词、工具参数/结果或会话日志。

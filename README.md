@@ -149,6 +149,22 @@ dsh plugin --profile desktop remove dsh-remote-cockpit
 - Remote files is the default tab; active tab and selected server are persisted.
 - Guide entry allows adding Cockpit from the right-tab `+` menu.
 
+## Distribution and discovery
+
+- **npm**: `dsh plugin --profile desktop add dsh-remote-cockpit`
+- **GitHub Releases**: pre-release tarballs
+- **GitHub topic**: [dsh-plugin](https://github.com/topics/dsh-plugin)
+- **Custom DSH plugin index** for the Discover tab:
+  ```text
+  https://raw.githubusercontent.com/yang-yizhe/dsh-remote-cockpit/main/market/index.json
+  ```
+  Enable **Experimental plugins → Custom plugin indexes**, then add this URL under **Discover**.
+- **Git mirrors**: GitLab/Gitee/internal Git via a `git+https://...` spec or a git-backed market index.
+- **Hugging Face is not a DSH plugin registry**: use it for docs/demo material only; DSH installs from npm or a custom index.
+- npm mirrors (npmmirror, jsDelivr, unpkg) are CDNs/mirrors, not separate publishing destinations.
+
+Details: [docs/MARKET.md](./docs/MARKET.md).
+
 ## Security model
 
 - SSH passwords/passphrases/private keys never enter model prompts, tool arguments, tool results, or session logs.

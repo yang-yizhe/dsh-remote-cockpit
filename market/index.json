@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "title": { "en": "Yang Yizhe DSH plugins", "zh": "Yang Yizhe 的 DSH 插件" },
+  "description": { "en": "Custom DSH plugin index for dsh-remote-cockpit.", "zh": "dsh-remote-cockpit 的自定义 DSH 插件索引。" },
+  "metadata": { "categories": {}, "labels": {}, "sortKeys": {} },
+  "plugins": [
+    {
+      "name": "dsh-remote-cockpit",
+      "title": { "en": "Remote Compute Cockpit", "zh": "远程算力驾驶舱" },
+      "description": {
+        "en": "SSH servers, GPU/CPU telemetry, durable jobs, prompt plans, remote files, and Jupyter inside DSH.",
+        "zh": "在 DSH 内管理 SSH 服务器、GPU/CPU 遥测、持久任务、Prompt 规划、远程文件与 Jupyter。"
+      },
+      "icon": "../icon.svg",
+      "author": "yang-yizhe",
+      "homepage": "https://github.com/yang-yizhe/dsh-remote-cockpit",
+      "repository": { "url": "https://github.com/yang-yizhe/dsh-remote-cockpit" },
+      "metadata": {
+        "keywords": ["ssh", "gpu", "remote", "jupyter", "jobs", "planner"],
+        "labels": [],
+        "sortKeys": {}
+      },
+      "versions": [
+        {
+          "version": "0.1.0-rc.7",
+          "publishTimestamp": 1797229807,
+          "source": { "type": "npm" },
+          "engines": { "dsh": ">=0.3.0-rc.1 <0.4.0" }
+        }
+      ]
+    }
+  ]
+}
