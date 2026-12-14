@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { HostKeyInfo, SecurityMode, ServerDraft, ServerSummary } from '../shared/models.ts'
 
 export type Call = (method: string, payload?: unknown) => Promise<any>
@@ -396,6 +396,54 @@ const select: CSSProperties = {
   color: 'inherit',
   fontSize: 13,
 }
+const serverButton: CSSProperties = {
+  width: 120,
+  height: 30,
+  boxSizing: 'border-box',
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: 6,
+  padding: '0 7px',
+  borderRadius: 6,
+  border: '1px solid rgba(127,127,127,.35)',
+  background: 'transparent',
+  color: 'inherit',
+  fontSize: 12,
+  cursor: 'pointer',
+}
+const serverMenu: CSSProperties = {
+  position: 'absolute',
+  top: 'calc(100% + 4px)',
+  left: 0,
+  minWidth: 180,
+  maxWidth: 260,
+  maxHeight: 240,
+  overflow: 'auto',
+  zIndex: 100,
+  padding: 4,
+  borderRadius: 8,
+  border: '1px solid rgba(127,127,127,.4)',
+  background: 'Canvas',
+  color: 'CanvasText',
+  boxShadow: '0 8px 24px rgba(0,0,0,.25)',
+}
+const serverRow: CSSProperties = {
+  width: '100%',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: 8,
+  padding: '5px 7px',
+  border: 0,
+  borderRadius: 5,
+  background: 'transparent',
+  color: 'inherit',
+  fontSize: 12,
+  textAlign: 'left',
+  cursor: 'pointer',
+}
+const onlineDot: CSSProperties = { width: 7, height: 7, borderRadius: 4, background: '#2da44e', flex: '0 0 auto' }
 const button: CSSProperties = {
   border: '1px solid rgba(127,127,127,.45)',
   borderRadius: 6,
@@ -499,24 +547,54 @@ function BarIconButton({ label, disabled, onClick, children }: {
 export function ServerBar({ t, state }: { t: Translate; state: ServerState }) {
   const selected = state.selected
   const connected = selected?.connection === 'online'
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const onDown = (event: MouseEvent) => {
+      if (menuRef.current !== null && !menuRef.current.contains(event.target as Node)) setMenuOpen(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    return () => document.removeEventListener('mousedown', onDown)
+  }, [menuOpen])
+
   return (
     <div style={bar}>
       <div style={row}>
         <span style={dot(selected?.connection ?? 'offline')} />
-        <select
-          style={select}
-          value={state.selectedId ?? ''}
-          onChange={(event) => state.setSelected(event.target.value)}
-          aria-label="Server"
-          title={selected === undefined ? undefined : `${selected.alias} · ${selected.connection}`}
-        >
-          {state.servers.length === 0 && <option value="">{t('noServers')}</option>}
-          {state.servers.map((server) => (
-            <option key={server.id} value={server.id}>
-              {server.connection === 'online' ? '🟢 ' : ''}{server.alias}
-            </option>
-          ))}
-        </select>
+        <div ref={menuRef} style={{ position: 'relative' }}>
+          <button
+            type="button"
+            style={serverButton}
+            title={selected === undefined ? t('noServers') : `${selected.alias} · ${selected.connection}`}
+            onClick={() => setMenuOpen((value) => !value)}
+          >
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{selected?.alias ?? t('noServers')}</span>
+            <span style={{ opacity: 0.45, fontSize: 10 }}>▾</span>
+          </button>
+          {menuOpen && (
+            <div style={serverMenu} role="listbox">
+              {state.servers.length === 0 && <div style={{ padding: 6, fontSize: 12, opacity: 0.6 }}>{t('noServers')}</div>}
+              {state.servers.map((server) => (
+                <button
+                  key={server.id}
+                  type="button"
+                  role="option"
+                  aria-selected={server.id === state.selectedId}
+                  style={serverRow}
+                  onClick={() => {
+                    state.setSelected(server.id)
+                    setMenuOpen(false)
+                  }}
+                >
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{server.alias}</span>
+                  {server.connection === 'online' && <span style={onlineDot} title="online" />}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         {selected?.latencyMs !== undefined && <span style={{ fontSize: 12, opacity: 0.7 }}>{selected.latencyMs} ms</span>}
         <BarIconButton
           label={connected ? t('disconnect') : t('connect')}
