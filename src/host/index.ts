@@ -17,6 +17,8 @@ import { PlanStore } from './plans/store.ts'
 import { Planner } from './plans/planner.ts'
 import { TunnelManager, discoverServices } from './tunnels.ts'
 
+export const inject = ['connection']
+
 const CHANNEL = '/cockpit'
 const PROTOCOL_VERSION = 1
 
@@ -570,16 +572,19 @@ export function apply(ctx: any): void {
       store.close(),
     ]).then(() => undefined)
   }, 'dsh-remote-cockpit: shutdown')
-  ctx.inject(['connection'], (scope: any) => {
-    const dispose = scope.connection.rpc.handle(
+  const mountRpc = (connection: any): void => {
+    const dispose = connection.rpc.handle(
       CHANNEL,
       (method: string, payload: unknown, signal: AbortSignal, peer: any) =>
         handleCockpitRpc(ctx, method, payload, signal, peer, runtime),
     )
-    scope.effect(() => () => {
+    ctx.effect(() => () => {
       void dispose()
     }, 'dsh-remote-cockpit: RPC channel')
-  })
+  }
+  // Declaring the hard dependency above guarantees `ctx.connection` exists
+  // before `apply` runs, so the RPC channel is mounted on every recompose.
+  mountRpc(ctx.connection)
 }
 
 export { parseSshCommand } from './ssh/parse.ts'
