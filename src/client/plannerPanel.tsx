@@ -334,6 +334,30 @@ export function PlannerPanel({
     }
   }
 
+  const changeTargetSession = async (value: string) => {
+    if (plan === undefined) return
+    if (value !== '__new__') {
+      await act('plans.changeSession', { planId: plan.id, sessionId: value })
+      return
+    }
+    const cwd = sessionOptions.find((session) => session.id === plan.sessionId)?.cwd
+    if (cwd === undefined) {
+      setNotice(t('chooseWorkspace'))
+      return
+    }
+    setBusy(true)
+    setNotice('')
+    try {
+      const created = await createSessionInWorkspace(cwd)
+      await call('plans.changeSession', { planId: plan.id, sessionId: created })
+      await refresh()
+    } catch (error: unknown) {
+      setNotice(error instanceof Error ? error.message : String(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const act = async (method: string, payload: Record<string, unknown>) => {
     setBusy(true)
     setNotice('')
@@ -449,15 +473,24 @@ export function PlannerPanel({
               <span style={{ fontSize: 11, opacity: 0.65 }}>{sessionOptions.find((session) => session.id === plan.sessionId)?.title ?? plan.sessionId}</span>
             ) : (
               <select
-                style={{ ...input, minWidth: 180 }}
+                style={{ ...input, minWidth: 200 }}
                 value={plan.sessionId}
-                onChange={(event) => void act('plans.changeSession', { planId: plan.id, sessionId: event.target.value })}
+                onChange={(event) => void changeTargetSession(event.target.value)}
               >
+                <option value="__new__">＋ {t('newSession')}</option>
                 {sessionOptions.some((session) => session.id === plan.sessionId) ? null : (
                   <option value={plan.sessionId}>{plan.sessionId}</option>
                 )}
-                {sessionOptions.map((session) => (
-                  <option key={session.id} value={session.id}>{session.title}</option>
+                {Object.entries(
+                  sessionOptions.reduce<Record<string, Array<{ id: string; title: string }>>>((groups, session) => {
+                    const group = session.cwd ?? t('defaultWorkspace')
+                    ;(groups[group] ??= []).push(session)
+                    return groups
+                  }, {}),
+                ).map(([group, sessions]) => (
+                  <optgroup key={group} label={group}>
+                    {sessions.map((session) => <option key={session.id} value={session.id}>{session.title}</option>)}
+                  </optgroup>
                 ))}
               </select>
             )}
