@@ -3,8 +3,8 @@ import test from 'node:test'
 import { hostKeyFingerprint, hostKeyType, parseSshCommand } from '../dist/host/index.js'
 
 test('parses a password SSH command', () => {
-  const parsed = parseSshCommand('ssh -p 31245 root@connect.westb.seetacloud.com')
-  assert.equal(parsed.host, 'connect.westb.seetacloud.com')
+  const parsed = parseSshCommand('ssh -p 31245 root@example.com')
+  assert.equal(parsed.host, 'example.com')
   assert.equal(parsed.port, 31245)
   assert.equal(parsed.username, 'root')
 })

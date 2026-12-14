@@ -9,7 +9,7 @@ GPU：NVIDIA GeForce RTX 3080 Ti 12 GiB，驱动 580.105.08
 
 | 项目 | 证据 |
 | --- | --- |
-| 首次连接 + host key trust | Cockpit 显示 online；`known_hosts` 记录 `connect.bjb2.seetacloud.com:21472` |
+| 首次连接 + host key trust | Cockpit 显示 online；`known_hosts` 记录 `<autodl-host>:<port>` |
 | `remote_metrics` | 返回 Linux、CPU 15%、内存/磁盘/网络、RTX 3080 Ti 0% / 27°C / 17.5W |
 | 内存字段修复 | `used 68.5 GB + available 332.8 GB ≈ total 404.3 GB`（修复前 available 取错列） |
 | `remote_exec` | `uname -a` + `nvidia-smi` 成功，exitCode 0；GPU 12 GiB 与遥测一致 |

@@ -1,6 +1,6 @@
 # Release checklist
 
-> Current target: `0.1.0-rc.6`. A stable release requires every gate below.
+> Current target: `0.1.0-rc.7`. A stable release requires every gate below.
 
 ## Automated gates (passing)
 

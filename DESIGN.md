@@ -24,7 +24,7 @@
 
 ### 模块 1：极简 SSH 接入与连接管理
 * **双模式录入**：
-  * **智能指令解析**：提供单行粘贴框，支持直接粘贴如 `ssh -p 31245 root@connect.westb.seetacloud.com` 或带 `-J` 跳板机的完整 SSH 命令，自动提取 `host`、`port`、`user`、`jumpHost`，用户仅需补填密码或选择私钥路径。
+  * **智能指令解析**：提供单行粘贴框，支持直接粘贴如 `ssh -p 31245 root@example.com` 或带 `-J` 跳板机的完整 SSH 命令，自动提取 `host`、`port`、`user`、`jumpHost`，用户仅需补填密码或选择私钥路径。
   * **标准表单配置**：支持别名（Alias）、分组标签（如“实验室”、“生产 VPS”）、IP/域名、端口、认证方式（密码 / 私钥 / SSH Agent）。
 * **跨平台持久连接池**：底层采用 Node.js 原生 `ssh2` 实现连接复用与自动重连，抹平 Windows / macOS / Linux 在 OpenSSH 和 `SSH_ASKPASS` 上的兼容性差异。
 * **多机切换与状态指示**：侧边栏顶部提供服务器快速切换下拉框，实时显示连接状态（在线/延迟 ms/断开）。

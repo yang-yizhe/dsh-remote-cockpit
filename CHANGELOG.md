@@ -7,6 +7,17 @@
 - Cockpit main panel with Monitor, Jobs, Planner, and Tunnel tabs.
 - Step 0 probes: SSH password auth, RPC round trip, browser tab, Session prompt, AES-256-GCM vault.
 
+## 0.1.0-rc.7
+
+- Data-disk telemetry first; system disk labelled.
+- Jupyter auto tunnel on server connect, Jupyter button in Remote files, discovery cache.
+- Planner Markdown import with downloadable template; detailed trigger options.
+- Planner header icons; no Auto-Pilot switch; ready steps run automatically.
+- Server menu with right-aligned online dot, compact width, latency ping.
+- SSH error listener prevents Host crash / HTTP 405 after connection loss.
+- Security summary spacing and server form alignment.
+- README rewritten with feature details for monitor, jobs, planner, files, tunnels/Jupyter.
+
 ## 0.1.0-rc.6
 
 - Process-scoped memory secrets: plugin reloads keep passwords; quitting DSH clears them.

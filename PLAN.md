@@ -79,7 +79,7 @@
 以下每条都必须是可操作、可观察的，不接受“基本可用”：
 
 - [ ] 用户能用一条 `dsh plugin` 命令（或 Plugins 页添加本地目录）安装，重启后仍存在；卸载后不残留进程、端口、定时器。
-- [ ] 粘贴 `ssh -p 31245 root@connect.westb.seetacloud.com` 能解析出 host/port/user，补密码后连上。
+- [ ] 粘贴 `ssh -p 31245 root@example.com` 能解析出 host/port/user，补密码后连上。
 - [ ] 侧边栏“驾驶舱”入口打开一个常驻主面板，切换服务器时监控数据跟随切换。
 - [ ] GPU 面板能显示每张卡的型号、利用率、显存、温度、功耗；无 GPU 时优雅降级。
 - [ ] Agent 能通过 `remote_exec` 执行短命令，通过 `remote_job_start` 拉起 tmux 任务并在本地断网重启 DSH 后重新看到该任务与日志。
