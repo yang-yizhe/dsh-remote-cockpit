@@ -124,16 +124,26 @@ interface ImportedStep {
 }
 
 const IMPORT_TEMPLATE = `# My plan
+# kind: prompt / shell
+# trigger: after-success / after-failure / manual / at 2026-12-14T23:00:00+08:00 / gpu-idle 0 20000 30
+# Use "## " for each step. Lines after the metadata are the prompt or shell command.
 
 ## Train
 kind: shell
 trigger: manual
 
+cd /root/project
 python train.py
+
+## Wait for GPU
+kind: prompt
+trigger: gpu-idle 0 20000 30
+
+Run nvidia-smi and report free GPU memory.
 
 ## Analyze
 kind: prompt
-trigger: after-success
+trigger: at 2026-12-14T23:00:00+08:00
 
 Read eval.log and summarize the accuracy.
 `
@@ -144,6 +154,12 @@ function parseTrigger(value: string): PlanStep['trigger'] {
   if (trimmed.startsWith('at ')) {
     const date = new Date(trimmed.slice(3))
     if (!Number.isNaN(date.getTime())) return { kind: 'at', at: date.toISOString() }
+  }
+  if (trimmed.startsWith('gpu-idle')) {
+    const [index, minFree, hold] = trimmed.split(/\s+/).slice(1).map(Number)
+    if (Number.isInteger(index) && Number.isFinite(minFree) && Number.isFinite(hold) && hold > 0) {
+      return { kind: 'gpu-idle', gpuIndex: index!, minFreeMiB: minFree!, holdSec: hold }
+    }
   }
   throw new Error(`Unknown trigger: ${value}`)
 }
